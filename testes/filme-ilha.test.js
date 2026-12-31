@@ -1,0 +1,3 @@
+const test = require('node:test'), assert = require('node:assert'), rodar = require('./filme.js');
+for (const s of [1, 2]) test('ilha com sete pessoas, semente ' + s, () => { const { m, sono } = rodar('ilha', 7, s); assert.ok(sono > 5.5 && sono < 10.5, 'sono ' + sono); assert.ok(m.gente.some(p => p.feitos.colheu || p.feitos.pescou), 'ninguém procurou comida'); assert.ok(m.extras.some(x => x.t === 'fogareiro' || x.t === 'abrigo'), 'não construíram nada'); });
+test('uma pessoa sozinha na ilha se vira', () => { let coco = 0; for (const s of [3, 4]) { const { m } = rodar('ilha', 6, s, { pessoas: 1, din: { mortes: 0, resgate: 0 } }); if (m.marcos.coco) coco++; assert.ok(m.extras.length >= 2, 'só construiu ' + m.extras.length); } assert.ok(coco, 'nunca falou com o coco'); });

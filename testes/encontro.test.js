@@ -1,0 +1,28 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert'), { carregar } = require('./carregar.js'), J = carregar();
+const casa = (blocos, op) => { const lados = {}, cols = 3, el = [], s0 = { s: (op.s || 3) * 31 }, r = () => J.rnd(s0); blocos.forEach((b, i) => { lados['d' + i % cols + ',' + (i / cols | 0)] = lados['b' + i % cols + ',' + (i / cols | 0)] = 'porta'; }); for (let i = 0; i < (op.n || 7); i++) el.push(J.novaPessoa(r, el, { idade: op.idades ? op.idades[i] : 20 + i * 7 % 35 })); return J.criar({ nome: 'Encontro', planta: { cols, lins: blocos.length / cols, blocos, lados }, din: Object.assign({}, J.DINAMICAS[op.din || 'rotina']), elenco: el, conhecem: 1, semente: op.s || 3, jogo: op.jogo }); };
+const CASA = ['quarto', 'sala', 'cozinha', 'banheiro', 'boate', 'academia', 'piscina', 'biblioteca', 'patio'];
+const vezes = (m, k, op) => { const n = {}; for (let i = 0; i < 40; i++) { m.usados = []; const s = J.lugarPara(m, k, Object.assign({ n: 7 }, op)); n[s.tipo] = (n[s.tipo] || 0) + 1; } return n; };
+test('cada encontro prefere o cômodo que combina com ele', () => {
+  const m = casa(CASA, {}); m.ceu.k = 'sol'; const quase = (k, tipos, op) => { const n = vezes(m, k, op), t = tipos.split(' ').reduce((s, x) => s + (n[x] || 0), 0); assert.ok(t >= 34, k + ' foi parar em ' + JSON.stringify(n)); };
+  quase('festa', 'boate'); quase('danca', 'boate'); quase('cozinha', 'cozinha'); quase('forca', 'academia patio'); quase('memoria', 'biblioteca sala'); quase('sobreviver', 'patio'); quase('eliminacao', 'sala'); quase('mesa', 'cozinha sala');
+});
+test('sem boate, a festa acha outro lugar; com chuva, ninguém vai para o quintal; o que virou outra coisa conta', () => {
+  const m = casa(['quarto', 'sala', 'cozinha', 'banheiro', 'patio', 'corredor'], {}); m.ceu.k = 'sol'; assert.ok(!vezes(m, 'festa').banheiro); m.ceu.k = 'temporal'; assert.ok(!vezes(m, 'sobreviver').patio, 'prova no quintal com temporal'); assert.ok(!vezes(m, 'casais').patio);
+  const m2 = casa(CASA, { din: 'confinamento' }), b = m2.mapa.salas.filter(s => s.tipo === 'biblioteca')[0]; m2.sentido = m2.sentido || {}; m2.t += 10; const antes = J.notaDoLugar(m2, b, J.DESEJOS.festa, { n: 5 }); m2.sentido[b.id] = { festa: 900 }; m2.t += 10; assert.ok(J.notaDoLugar(m2, b, J.DESEJOS.festa, { n: 5 }) > antes + 3, 'a biblioteca que virou salão não ganhou pontos');
+});
+test('os quadros do programa abrem no lugar escolhido, a prova sabe em que sala está e a festa continua puxando gente', () => {
+  const f = Object.keys(J.FORMATOS)[0], m = casa(CASA, { din: 'confinamento', jogo: { formato: f }, n: 8 }); let provas = 0, festas = 0; for (let i = 0; i < 1440 * 3; i++) { J.tique(m); const q = m.quadro; if (!q || q.visto) continue; q.visto = 1; assert.ok(m.mapa.salas[q.sala], q.k + ' sem sala'); if (q.k === 'prova') { provas++; assert.strictEqual(q.d.sala, q.sala); } if (q.k === 'festa') { festas++; assert.strictEqual(m.mapa.salas[q.sala].tipo, 'boate'); assert.strictEqual(m.jogo.festa.sala, q.sala); } }
+  assert.ok(provas > 0, 'nenhuma prova em três dias'); if (!festas) { const s = J.lugarPara(m, 'festa', { n: 8 }); assert.strictEqual(s.tipo, 'boate'); }
+});
+test('a turma se junta por vontade própria, no lugar certo, e cada um sai quando quer', () => {
+  const ks = {}; let rodas = 0, juntos = 0; for (const s of [3, 8]) { const m = casa(CASA, { n: 8, s }); let vi = {}; for (let i = 0; i < 1440 * 3; i++) { J.tique(m); for (const r of m.rodas) { if (!vi[r.id]) { vi[r.id] = 1; rodas++; ks[r.k] = 1; if (r.k === 'dancar') assert.strictEqual(m.mapa.salas[r.sala].tipo, 'boate'); assert.ok(r.quem.length >= 3); } for (const id of r.quem) { const p = J.gente(m, id); if (p.acao && p.acao.id === 'emTurma' && m.mapa.salaDe[p.c] === r.sala) juntos++; } } for (const p of m.gente) if (p.acao && p.acao.id === 'emTurma') assert.ok(J.rodaDe(m, p) || m.t % 5 !== 0 || p.acao.fase, p.nome + ' ficou preso na turma'); } assert.ok(m.rodas.length < 4); }
+  assert.ok(rodas >= 4, 'só ' + rodas + ' programas em seis dias'); assert.ok(Object.keys(ks).length >= 2, 'sempre o mesmo programa: ' + Object.keys(ks)); assert.ok(juntos > 200, 'a turma não chegou ao lugar: ' + juntos);
+});
+test('criança não entra em programa de gente grande, e universo antigo abre sem rodas', () => {
+  const m = casa(CASA, { idades: [34, 31, 8, 6, 28, 40, 11] }); for (const k in J.PROGRAMAS) for (const q of m.gente) { m.t = 1440 + 20 * 60; if (q.idade < J.PROGRAMAS[k].adulto) assert.ok(!(J.propor(m, q, k)), q.idade + ' anos propôs ' + k); for (const r of m.rodas || []) for (const i of r.quem) assert.ok(J.gente(m, i).idade >= J.PROGRAMAS[r.k].adulto, 'menor em ' + r.k); for (const p of m.gente) if (p.acao) J.largar(m, p); m.rodas = []; }
+  const v = JSON.parse(J.salvar(m)); delete v.rodas; delete v.usados; const w = J.carregar(JSON.stringify(v)); for (let i = 0; i < 60; i++) J.tique(w); assert.ok(Array.isArray(w.rodas));
+});
+test('quem chega para conversar fica ao lado, não escondido atrás', () => {
+  const m = casa(CASA, { n: 4 }), W = m.mapa.W, s = m.mapa.salas.filter(x => x.tipo === 'patio')[0], M = m.mapa; let lado = 0, n = 0; const [a, b] = m.gente; for (const c of s.cels) { if (![c - W, c + W, c - 1, c + 1].every(v => M.livre[v] && M.salaDe[v] === s.id)) continue; for (const de of s.cels) { if (J.dist(M, de, c) < 4) continue; a.c = de; b.c = b.alvo = c; for (const q of m.gente) if (q !== a && q !== b) q.c = q.alvo = 0; const L = J.lugarPerto(m, a, b, J.campo(M, de)); if (!L) continue; n++; if (L.c !== c - W && L.c !== c + W) lado++; break; } } assert.ok(n > 3 && lado / n > .7, lado + ' de ' + n + ' ao lado');
+});

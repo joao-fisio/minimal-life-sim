@@ -1,0 +1,25 @@
+(function (J) {
+'use strict';
+const C = J.Cartaz = {}, U = 16, TOM = { comum: '#f3b27e', confinado: '#8f86d8', desafio: '#e07fa8', trabalho: '#7fb6d6', sobreviver: '#e88a5a', longe: '#6fc0b4', experimento: '#b2a0e6', '': '#a99fd0' }, prontos = {}; let nProntos = 0;
+const sorteio = s => { const m = { s: s | 0 }; return () => J.rnd(m); }, semente = t => { let n = 7; for (let i = 0; i < t.length; i++) n = Math.imul(n, 31) + t.charCodeAt(i) | 0; return n; };
+const centro = M => { let b = null, bn = -1; for (const s of M.salas) { if (!s.partes || !s.partes.length) continue; const n = M.objs.filter(o => o.sala === s.id).length + (s.id * 7 % 3); if (n > bn) { bn = n; b = s; } } const p = b ? b.partes[0] : { x0: M.W / 2, y0: M.H / 2 }; return { x: p.x0 + 3.5, y: p.y0 + 3.5 }; };
+function fundo(g, w, h, planta, zoom) {
+  const M = J.montarMapa(planta), k = Math.max(zoom || 1, w / U / M.W, h / U / M.H * .8), cw = Math.ceil(w / U / k), ch = Math.ceil(h / U / k), c = centro(M), x0 = Math.floor(J.lim(c.x - cw / 2, 0, Math.max(0, M.W - cw))), y0 = Math.floor(J.lim(c.y - ch * .42, 0, Math.max(0, M.H - ch))), a = document.createElement('canvas'), q = a.getContext('2d'); a.width = Math.min(M.W, cw + 1) * U; a.height = Math.min(M.H, ch + 1) * U;
+  q.translate(-x0 * U, -y0 * U); J.Moveis.fundo(q, M, { cheio: 1, luz: true, ceu: 'dia', tudo: 1, so: [x0, y0, Math.min(M.W, x0 + cw + 1), Math.min(M.H, y0 + ch + 1)] }); g.imageSmoothingEnabled = false; g.drawImage(a, 0, 0, a.width * k, a.height * k); return M;
+}
+function gente(g, w, h, l, base) {
+  const n = l.length; if (!n) return; const lugar = l.map((p, i) => ({ p, x: n === 1 ? .5 : .5 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (n > 3 ? .84 / n : .29), z: Math.ceil(i / 2) })).sort((a, b) => b.z - a.z), px = base || h / 74;
+  for (const q of lugar) { const u = px * (1 - q.z * .09), pe = h * .995 - q.z * h * .035; g.fillStyle = 'rgba(20,12,26,.34)'; g.beginPath(); g.ellipse(q.x * w, pe, u * 7, u * 2, 0, 0, 7); g.fill(); J.Boneco.desenhar(g, q.p, q.p.idade < 1 ? 'sentar' : 'andar', 'f', 0, q.z === 0 ? 1 : 0, q.x * w, pe, u); }
+}
+const cobrir = (g, w, h, tom, forte) => { g.globalCompositeOperation = 'multiply'; g.fillStyle = tom; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'source-over'; const s = g.createLinearGradient(0, h * .1, 0, h); s.addColorStop(0, 'rgba(31,21,38,0)'); s.addColorStop(1, 'rgba(31,21,38,' + forte + ')'); g.fillStyle = s; g.fillRect(0, 0, w, h); };
+const elencoDe = (id, c, n) => { const r = sorteio(semente(id)), l = [], id0 = (c.idades || []).slice(0, 14).sort((a, b) => Math.abs(a - 30) - Math.abs(b - 30)); for (let i = 0; i < n; i++) { const v = id0.length > i ? id0[i === 1 && id0.length > 3 ? id0.length - 1 : i] : J.idadeInscrita(c, r); l.push(J.novaPessoa(r, l, v != null ? { idade: v } : null)); } return l; };
+C.cenario = (cv, id, c) => { const w = cv.width = 216, h = cv.height = 306, g = cv.getContext('2d'); fundo(g, w, h, c.planta, 1); cobrir(g, w, h, TOM[c.grupo || ''], .3); gente(g, w, h * .9, elencoDe(id, c, Math.min(3, c.pessoas || 3)), h / 52); const s = g.createLinearGradient(0, h * .56, 0, h); s.addColorStop(0, 'rgba(31,21,38,0)'); s.addColorStop(.42, 'rgba(31,21,38,.8)'); s.addColorStop(1, 'rgba(31,21,38,.97)'); g.fillStyle = s; g.fillRect(0, 0, w, h); };
+C.universo = (cv, a) => { const w = cv.width = 304, h = cv.height = 171, g = cv.getContext('2d'); fundo(g, w, h, a.planta, 1); cobrir(g, w, h, '#d9cbe0', .72); };
+C.capa = (cv, a, prop, pe) => { const h = cv.height = 360, w = cv.width = Math.round(h * J.lim(prop || 4 / 3, .62, 1.7)), g = cv.getContext('2d'); fundo(g, w, h, a.planta, 1.4); cobrir(g, w, h, TOM[a.grupo || ''], .25); const n = Math.min(7, a.elenco.length); gente(g, w, h * (pe || .84), a.elenco.slice(0, 7), Math.min(h / (n > 5 ? 82 : 70), w / (n * 14.5 + 3))); };
+C.nome = (cv, a) => { cv.width = 304; cv.height = 171; };
+
+const fila = []; let anda = 0; const passo = () => { const t0 = performance.now(); anda = 0; while (fila.length && performance.now() - t0 < 12) um(fila.shift()); if (fila.length && !anda) { anda = 1; setTimeout(passo, 12); } }, um = x => { if (document.body.contains(x.cv)) { try { x.faz(x.cv); if (x.k) { if (++nProntos > 90) { for (const k in prontos) delete prontos[k]; nProntos = 1; } prontos[x.k] = x.cv; } } catch (e) {  } } };
+const pedir = x => { fila.push(x); if (!anda) { anda = 1; setTimeout(passo, 30); } };
+let olho = null; const olhar = () => olho || (olho = window.IntersectionObserver ? new IntersectionObserver(l => { for (const e of l) if (e.isIntersecting && e.target.faz) { olho.unobserve(e.target); pedir({ cv: e.target, faz: e.target.faz, k: e.target.chave }); e.target.faz = null; } }, { rootMargin: '160px 240px' }) : null);
+C.quando = (chave, faz) => { const cv = document.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); const v = chave && prontos[chave]; if (v) { cv.width = v.width; cv.height = v.height; cv.getContext('2d').drawImage(v, 0, 0); return cv; } cv.width = cv.height = 2; cv.faz = faz; cv.chave = chave; const o = olhar(); if (o) o.observe(cv); else pedir({ cv, faz, k: chave }); return cv; };
+})(MLS);

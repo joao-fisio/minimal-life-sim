@@ -1,0 +1,48 @@
+(function (J) {
+'use strict';
+J.TONS = { abracar: 'toque', consolar: 'cuidado' };
+const lim = J.lim, crianca = p => p.idade < 13;
+const NOMES = [
+  [.95, 0, .85, 'toque', 'deu um abraço apertado em', '💛', 'abracar', 'abraçar'], [.75, 0, .5, 'toque', 'abraçou', '💛', 'abracar', 'abraçar'], [.6, .2, .4, 'toque', 'pôs a mão no ombro de', '💛', 'consolar', 'confortar'], [.35, .2, .2, 'toque', 'deu um tapinha nas costas de', '✋', 'consolar', 'cumprimentar'], [-.8, .8, .95, 'toque', 'empurrou', '💢', 'separar', 'tirar satisfação com'],
+  [.9, -.1, .7, 'fala', 'disse o quanto gosta de', '💛', 'conversa', 'dizer que gosta de'], [.6, .1, .4, 'fala', 'elogiou', '😊', 'conversa', 'elogiar'], [.55, .6, .6, 'fala', 'animou', '✊', 'conversa', 'animar'], [.35, .5, .35, 'fala', 'deu um conselho a', '💡', 'conversa', 'aconselhar'], [.5, -.6, .5, 'fala', 'pediu desculpas a', '🙏', 'desculpa', 'pedir desculpas a'], [.3, -.3, .2, 'fala', 'fez uma pergunta a', '💬', 'conversa', 'puxar assunto com'], [.15, .1, .15, 'fala', 'comentou algo com', '💬', 'conversa', 'comentar algo com'],
+  [0, .85, .6, 'fala', 'deu uma ordem a', '👆', 'apontar', 'dar uma ordem a'], [-.35, .55, .45, 'fala', 'cobrou', '😤', 'apontar', 'cobrar'], [-.8, .8, .9, 'fala', 'gritou com', '😡', 'apontar', 'gritar com'], [-.55, .1, .4, 'fala', 'soltou uma indireta para', '😒', 'conversa', 'soltar uma indireta para'], [-.4, -.6, .3, 'fala', 'resmungou perto de', '😒', 'conversa', 'resmungar com'], [-.9, .3, .7, 'fala', 'foi grosseiro com', '😠', 'apontar', 'responder mal a'],
+  [.6, -.1, .35, 'presenca', 'ficou em silêncio ao lado de', '💛', 'conversa', 'ficar ao lado de'], [.45, 0, .15, 'presenca', 'sorriu para', '😊', 'conversa', 'sorrir para'], [.15, 0, .08, 'presenca', 'acenou para', '👋', 'conversa', 'acenar para'], [-.1, -.6, .25, 'presenca', 'desviou o olhar de', '😳', 'desculpa', 'evitar'], [-.5, .75, .6, 'presenca', 'encarou', '😠', 'cruzar', 'encarar'], [-.65, .1, .3, 'presenca', 'virou as costas para', '😒', 'cruzar', 'dar um gelo em'],
+];
+J.nomeDoGesto = g => { let b = NOMES[0], bn = 9; for (const n of NOMES) { if (n[3] !== g.canal) continue; const d = (n[0] - g.c) * (n[0] - g.c) * 1.5 + (n[1] - g.f) * (n[1] - g.f) * .7 + (n[2] - g.i) * (n[2] - g.i); if (d < bn) { bn = d; b = n; } } return b; };
+const conf = (p, q) => p.rel[q.id] ? p.rel[q.id].conf / 100 : 0, mag = (p, q) => p.rel[q.id] ? p.rel[q.id].mag / 100 : 0;
+const laco = (p, q) => p.par === q.id ? .45 : p.resp === q.id || q.resp === p.id ? .5 : J.parente && J.parente(p, q) ? .3 : 0;
+J.abertura = (p, q) => lim(J.af(p, q) / 100 + conf(p, q) * .2 + laco(p, q) - mag(p, q) * .8, -1, 1.2);
+J.impulso = (m, p, q) => {
+  const a = J.af(p, q) / 100, E = p.emo, contra = p.queixa && p.queixa.com === q.id ? p.queixa.forca / 100 : 0, raiva = E.raiva / 100 * (contra ? 1 : a < 0 ? .7 : .3) + contra * .45, sofre = q.emo.tristeza / 100 + q.emo.medo * .004 + Math.max(0, q.estresse - 60) * .006 + q.corpo.dor * .003, visto = sofre > .3 ? sofre : 0;
+  const emp = J.gen(p) * (.55 + Math.max(0, a) + laco(p, q) * .5) * (p.gostos.consolar || 1), falta = (100 - p.nec.afeto.nivel) / 100, culpa = E.culpa / 100 * (p.brigas[q.id] ? 1 : .25), pena = visto * emp * (a > -.15 ? 1 : .2);
+  const c = lim(a * .75 + laco(p, q) * .3 + pena * .85 + falta * .3 * Math.max(0, a + .1) + conf(p, q) * .15 + culpa * .4 + E.alegria * .0015 - raiva * 1.2 - mag(p, q) * .7 + (p.tr.gen - .45) * .35 - p.estresse * .0012, -1, 1);
+  const f = lim((p.tr.cor - .5) * .7 + raiva * .6 + (q.resp === p.id ? .4 : 0) + (m.lider === p.id ? .2 : 0) + lim((p.idade - q.idade) / 70, -.3, .3) - E.vergonha * .005 - culpa * .9 - E.medo * .004, -1, 1);
+  return { c, f, i: lim(.1 + Math.abs(c) * .32 + Math.max(raiva, pena, E.alegria * .003, falta * Math.max(0, a) * .7) * .6 + (p.tr.ext - .5) * .3 - E.vergonha * .002, .05, 1), pena, raiva: contra ? raiva : raiva * .4, falta, culpa, canal: 'fala' };
+};
+const porOnde = (m, p, q, g) => { const ab = J.abertura(p, q), adultos = p.idade > 17 && q.idade > 17, l = { toque: g.c > 0 ? g.c * (ab * .9 + .1) * (p.gostos.abracar || 1) * (.6 + g.i) : adultos && g.c < -.7 && g.f > .4 && g.i > .8 ? .4 * (1 - p.tr.est) : 0, fala: p.idade < 2 ? 0 : .22 + p.tr.ext * .3 + Math.abs(g.f) * .2, presenca: .16 + (1 - p.tr.ext) * .3 + g.pena * .15 }; let s = 0; for (const k in l) s += l[k] = Math.max(0, l[k]) * l[k]; let r = J.rnd(m) * s; for (const k in l) if ((r -= l[k]) <= 0) return k; return 'fala'; };
+const PESO = { toque: 1, fala: .55, presenca: .3 };
+J.entender = (m, q, p, g) => g.c + (J.rnd(m) + J.rnd(m) - 1) * (.42 - conf(q, p) * .22 - Math.max(0, J.af(q, p)) * .0015 + q.estresse * .002) * m.din.tensao - q.emo.raiva * .0022;
+J.sentirGesto = (m, q, p, g) => {
+  const c = J.entender(m, q, p, g), ab = J.abertura(q, p), k = PESO[g.canal], invade = Math.max(0, g.i * k * (g.c > 0 ? 1 : 1.3) - (.3 + ab * .85)) * (1.3 - q.tr.ext * .5), bom = c * g.i * (.65 + ab * .45) - invade, manda = Math.max(0, g.f * g.i - (q.resp === p.id ? .5 : .15) - (1 - q.tr.cor) * .3);
+  if (bom > 0) { J.muda(q, 'afeto', bom * 44 * (.35 + k)); J.muda(q, 'social', 5); J.sentir(q, 'alegria', bom * 18); J.sentir(q, 'tristeza', -bom * 30); J.sentir(q, 'medo', -bom * 14); J.tensionar(q, -bom * 16); if (g.c * g.i > .25) J.magoar(q, p, -bom * 14 * (1 + g.culpa * 2)); }
+  else { J.sentir(q, 'raiva', -bom * 34 * (1.2 - q.tr.est * .6)); J.sentir(q, 'tristeza', -bom * 16 * (1 - q.tr.cor * .5)); J.muda(q, 'sossego', bom * 16); J.magoar(q, p, -bom * 20 - (invade > .1 ? 0 : 0)); }
+  if (manda > 0) { if (q.tr.cor + J.rnd(m) * .4 > .62) J.sentir(q, 'raiva', manda * 20); else J.sentir(q, 'medo', manda * 16); } J.gostar(q, p, bom * 9 - manda * 2); J.confiar(q, p, bom * 8); return { c, bom, invade, manda };
+};
+J.fazerGesto = (m, p, q) => {
+  const g = J.impulso(m, p, q), miss = J.gestoDaMissao(m, p, q, g); if (!miss) g.canal = porOnde(m, p, q, g); const n = J.nomeDoGesto(g), z = J.sentirGesto(m, q, p, g), r = J.rel(p, q.id); if (p.queixa && p.queixa.com === q.id && g.c < 0) p.queixa = null;
+  p.emo.raiva *= g.c < -.2 ? .7 : 1; p.emo.culpa *= g.culpa > .2 && z.bom > 0 ? .5 : 1; if (z.bom > 0) { J.muda(p, 'afeto', z.bom * 36 * (.35 + PESO[g.canal])); J.sentir(p, 'alegria', z.bom * 9); J.sentir(p, 'tristeza', -z.bom * 9); J.gostar(p, q, z.bom * 4); } r.sim += ((z.bom > 0 ? 1 : 0) - r.sim) * .2;
+  const v = J.impulso(m, q, p); v.c = lim(v.c * .6 + z.c * .4 - z.invade * .8, -1, 1); v.f = lim(v.f * .6 - g.f * .3, -1, 1); v.i = lim(v.i * .6 + g.i * .4, .05, 1); v.canal = z.bom > .15 && g.canal === 'toque' ? 'toque' : porOnde(m, q, p, v);
+  const nv = J.nomeDoGesto(v), hostil = v.c < -.28 && v.i > .3, quente = v.c > .3; J.falaDoGesto(m, p, q, g, n, z, nv); if (!hostil || !crianca(q)) J.sentirGesto(m, p, q, v);
+  if (g.pena > .25 && z.bom > 0) { J.feito(p, 'consolou'); J.ajudou(p, 1.5); J.lembrar(m, q, p, p.nome + ' esteve por perto na hora difícil', 6); } else if (Math.abs(g.c) * g.i > .5) J.lembrar(m, q, p, p.nome + ' ' + n[4] + ' você'.replace(' você', ' ' + q.nome), g.c * 6);
+  const forte = Math.abs(g.c) * g.i, fim = z.invade > .15 ? ', que se afastou' : hostil && g.c < 0 ? ', que respondeu no mesmo tom' : hostil ? ', que não gostou' : g.c < -.2 ? quente ? ', que levou na boa' : ', que ficou sem resposta' : g.pena > .25 ? z.bom > .08 ? ', que precisava disso' : '' : quente && forte > .3 ? ', que retribuiu' : '';
+  J.contar(m, g.pena > .25 || forte > .62 || g.c < -.3 ? 2 : forte > .3 ? 1 : 0, p.nome + ' ' + n[4] + ' ' + q.nome + fim + '.', [p, q]); if (forte > .4) J.fato(m, p, q, lim(z.bom * 1.6, -1, .6), p.nome + ' ' + n[4] + ' ' + q.nome);
+  if (g.c > .3 && g.canal !== 'presenca') J.enciumar(m, p, q, g.c * g.i);
+  if (miss) J.abracouNaMissao(m, p, q); const s = { n, g, tipo: n[6], cd: forte > .3 ? 260 + J.rnd(m) * 200 : 70 + J.rnd(m) * 80, briga: g.c < -.25 && hostil && crianca(p) === crianca(q) && v.i + g.i > .85 }; return s;
+};
+const ATO = [[/abra|colo/, 'abracar'], [/ombro|mão|lado|consol|costas de/, 'confortar'], [/elogi|parab/, 'elogiar'], [/anim|incentiv/, 'animar'], [/mand|orden/, 'ordem'], [/grit|empurr|xing/, 'gritar'], [/indireta|resmung/, 'indireta'], [/desculp/, 'desculpa']];
+J.falaDoGesto = (m, p, q, g, n, z, nv) => { let a = ''; for (const x of ATO) if (x[0].test(n[4])) { a = x[1]; break; } if (g.culpa > .3 && g.c > 0) a = 'desculpa'; if (a && p.idade > 5 && (g.canal === 'fala' || J.rnd(m) < .45)) J.dizer1(m, p, 'gesto.' + a, { q }, n[5], 4); else J.balao(m, p, n[5], 3); if (z.bom > .12 && g.canal !== 'presenca' && q.idade > 3 && J.rnd(m) < .4) J.dizer1(m, q, 'agradece', { q: p }, nv[5], 4); else J.balao(m, q, z.invade > .15 ? '😳' : nv[5], 4); };
+J.vontadeDeGesto = (m, p, q) => {
+  const g = J.impulso(m, p, q), sim = J.rel(p, q.id).sim, l = [[g.pena * 40, 'percebeu que ' + q.nome + ' não estava bem'], [g.c > .12 ? g.c * (1.5 + J.urgencia(p, 'afeto') * 62 + J.urgencia(p, 'social') * 14) * (.4 + sim * .6) * (.6 + J.abertura(p, q) * .7) : 0, 'queria um pouco de carinho'], [g.c < -.15 ? g.raiva * 34 * (.35 + p.tr.cor * .8) : 0, 'estava com ' + q.nome + ' entalado na garganta'], [g.culpa * 16, 'sentia culpa pelo que aconteceu'], [g.c > .3 ? p.emo.alegria * .05 * p.tr.ext : 0, 'estava de bem com a vida']];
+  let v = 0, b = l[0]; for (const x of l) { v += x[0]; if (x[0] > b[0]) b = x; } v += Math.max(0, J.af(p, q)) * .02 + J.gen(p); v -= .8 + g.i * 4 * (1.25 - p.tr.ext * .8) + p.emo.vergonha * .05 + (g.c > 0 ? (1 - sim) * 4 : 0); g.canal = g.c > .5 && J.abertura(p, q) > .4 ? 'toque' : 'fala'; if (J.querAbracar(m, p, q)) { v = Math.max(v, 0) + 3; b = [0, 'faz parte da missão secreta']; J.gestoDaMissao(m, p, q, g); } return { v, txt: b[1], nome: J.nomeDoGesto(g) };
+};
+})(MLS);

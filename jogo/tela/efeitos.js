@@ -1,0 +1,167 @@
+(function (J) {
+'use strict';
+const E = J.Efeitos = {}, Mo = J.Moveis, K = Mo.CONTORNO, ac = Mo.acaso, P = Mo.PRODUTO, S = Math.sin;
+E.pincel = (g, px, X, Y) => (c, x, y, w, h) => { if (w <= 0 || h <= 0) return; const a = Math.round(X + x * px), b = Math.round(Y + y * px); g.fillStyle = c; g.fillRect(a, b, Math.max(1, Math.round(X + (x + w) * px) - a), Math.max(1, Math.round(Y + (y + h) * px) - b)); };
+E.espelho = r => (c, x, y, w, h) => r(c, 1 - x - w, y, w, h);
+const vira16 = r => (c, x, y, w, h) => r(c, 16 - x - w, y, w, h), em = (r, X, Y) => (c, x, y, w, h) => r(c, x + X, y + Y, w, h);
+
+E.MAO = {
+  lenha(r) { r(K, -5, -3, 11, 6); r('#a9713f', -4, -2, 9, 2); r('#7d4f2a', -4, 0, 9, 2); r('#e9c493', 4, -2, 1, 2); r('#c99657', 4, 0, 1, 2); r('#8a5a30', -2, -1, 3, 1); },
+  ferramenta(r) { r(K, -1, -5, 4, 10); r('#aab4bb', 0, -4, 2, 5); r('#e8503a', 0, 1, 2, 3); },
+  livro(r, n) { r(K, -5, -5, 11, 8); r('#b5566b', -4, 1, 9, 1); r('#fffaf0', -4, -4, 4, 5); r('#f1e7d4', 1, -4, 4, 5); for (const y of [-3, -1]) { r('#b9a98c', -3, y, 2, 1); r('#b9a98c', 2, y, 2, 1); } if (n) r('#ffffff', 0, -5, 2, 5); },
+  caderno(r, n) { r(K, -4, -2, 9, 6); r('#fffaf0', -3, -1, 7, 4); r('#8fb3c4', -2, 0, 2 + n * 2, 1); r('#8fb3c4', -2, 2, 4, 1); r('#ffd23f', 2 + n, -3, 1, 3); r(K, 2 + n, 0, 1, 1); },
+  celular(r, n) { r(K, -1, -5, 4, 7); r('#8fd3f2', 0, -4, 2, 5); r('#fffaf0', 0, -4 + n * 2, 2, 1); },
+  caneca(r) { r(K, -2, -4, 6, 6); r('#e8503a', -1, -3, 4, 4); r('#fffaf0', -1, -3, 4, 1); r(K, 4, -2, 1, 3); },
+  copo(r, n) { r(K, -1, -5, 4, 7); r('#dff3fa', 0, -4, 2, 5); r('#5fb4dc', 0, -3 + n, 2, 4 - n); },
+  prato(r) { r(K, -4, -2, 10, 4); r('#fffaf0', -3, -1, 8, 1); r('#e8e2d2', -2, 0, 6, 1); r('#e08d3c', -1, -3, 3, 2); r('#62b56a', 2, -2, 2, 1); },
+  garfo(r, n) { r(K, -1, -5, 3, 7); r('#c3cdd0', 0, -4, 1, 5); if (n) r('#e08d3c', 0, -6, 2, 2); },
+  concha(r, n) { r('#c99657', 0, -4, 1, 8); r(K, n - 1, 4, 3, 2); },
+  pao(r) { r(K, -1, -4, 6, 5); r('#d9a05a', 0, -3, 4, 3); r('#ecc98c', 0, -3, 3, 1); },
+  fruta(r) { r(K, -1, -4, 5, 5); r('#e8503a', 0, -3, 3, 3); r('#f49a8a', 0, -3, 1, 1); r('#62b56a', 1, -5, 1, 1); },
+  barra(r) { r(K, -1, -3, 6, 4); r('#8a3a24', 0, -2, 4, 2); r('#ffd23f', 0, -2, 2, 2); },
+  lata(r) { r(K, -2, -4, 5, 6); r('#c3cdd0', -1, -3, 3, 4); r('#e8503a', -1, -2, 3, 2); },
+  mamadeira(r) { r(K, -1, -6, 4, 8); r('#fffaf0', 0, -3, 2, 4); r('#e8b08a', 0, -5, 2, 2); },
+  vassoura(r, n) { const x = n * 2 - 1; r(K, x - 1, -7, 3, 15); r('#c99657', x, -6, 1, 13); r(K, x - 3, 6, 7, 6); r('#e0ad3a', x - 2, 7, 5, 4); r('#b5862a', x - 1, 9, 1, 2); r('#b5862a', x + 1, 9, 1, 2); },
+  esponja(r, n) { r(K, n - 1, -1, 5, 4); r('#ffd23f', n, 0, 3, 2); r('#ffffff', n * 2, -2, 2, 1); },
+  martelo(r, n) { if (n) { r('#8a5632', 0, -5, 1, 6); r(K, -2, -8, 6, 4); r('#8b9aa1', -1, -7, 4, 2); } else { r('#8a5632', 0, 0, 5, 1); r(K, 4, -2, 4, 6); r('#8b9aa1', 5, -1, 2, 4); } },
+  chave(r, n) { r(K, -1, -5 + n, 3, 8); r('#c3cdd0', 0, -3 + n, 1, 5); r('#c3cdd0', -1, -5 + n, 1, 2); r('#c3cdd0', 1, -5 + n, 1, 2); },
+  lanterna(r) { r('rgba(255,240,176,.13)', 5, -6, 22, 14); r('rgba(255,240,176,.16)', 5, -3, 14, 8); r(K, -1, -2, 6, 4); r('#59666e', 0, -1, 3, 2); r('#fff0b0', 3, -1, 2, 2); },
+  regador(r) { r(K, -3, -3, 8, 7); r('#5fa0b8', -2, -2, 6, 5); r('#8fc6d6', -2, -2, 6, 1); r(K, 5, -4, 4, 3); r('#8fc6d6', 5, -3, 3, 1); r(K, -2, -5, 5, 2); },
+  balde(r) { r('#8b9aa1', -2, -1, 1, 2); r('#8b9aa1', 3, -1, 1, 2); r('#8b9aa1', -1, -2, 4, 1); r(K, -3, 1, 8, 7); r('#7fa6d8', -2, 2, 6, 5); r('#a9c6ea', -2, 2, 6, 1); },
+  garrafa(r) { r(K, -1, -6, 4, 9); r('#dff3fa', 0, -4, 2, 6); r('#5fb4dc', 0, -2, 2, 4); r('#3f8fd6', 0, -5, 2, 1); },
+  vara(r, n, t) { for (let i = 0; i < 11; i++) { r(K, i, -3 - i, 3, 3); } for (let i = 0; i < 11; i++) r('#a96e42', i + 1, -2 - i, 1, 1); const y = 5 + S(t * 2.2) * 1.5; r('rgba(255,255,255,.75)', 12, -12, 1, 12 + y); r(K, 10, y - 1, 5, 4); r('#e8503a', 11, y, 3, 1); r('#fffaf0', 11, y + 1, 3, 1); },
+  taco(r, n) { r(K, -4 + n * 3, -1, 16, 3); r('#d9b27c', -3 + n * 3, 0, 13, 1); r('#8fd3f2', 10 + n * 3, 0, 1, 1); },
+  raquete(r, n) { r(K, 0, -7 + n, 6, 6); r('#e8503a', 1, -6 + n, 4, 4); r(K, 2, -1 + n, 3, 4); r('#c99657', 3, -1 + n, 1, 3); },
+  haltere(r) { r(K, -7, -3, 5, 6); r(K, 4, -3, 5, 6); r('#59666e', -6, -2, 3, 4); r('#59666e', 5, -2, 3, 4); r(K, -2, -1, 6, 3); r('#c3cdd0', -2, 0, 6, 1); },
+  escova(r) { r(K, -1, -6, 4, 7); r('#f49ac1', 0, -5, 1, 5); r('#fff2d8', 1, -5, 1, 3); },
+  fone(r) { r(K, -1, -7, 3, 8); r('#59666e', 0, -6, 1, 6); r(K, -2, -7, 4, 2); r(K, -2, -1, 4, 2); },
+  ferro(r, n) { const x = n * 3 - 1; r(K, x - 2, -3, 8, 6); r('#e8503a', x - 1, -2, 6, 3); r('#c3cdd0', x - 1, 1, 6, 1); r('#fff2d8', x, -2, 3, 1); },
+  agulha(r, n) { r(K, -3, -1, 8, 6); r('#8fb3d6', -2, 0, 6, 4); r('#fffaf0', -1 + n * 2, 1, 2, 1); r('#c3cdd0', 3, -4 + n * 2, 1, 4); },
+  enxada(r, n) { r(K, -1, -7 + n * 2, 3, 15); r('#a96e42', 0, -6 + n * 2, 1, 13); r(K, 0, 6 + n * 2, 6, 4); r('#8b9aa1', 1, 7 + n * 2, 4, 2); },
+  bengala(r) { r(K, -1, -1, 3, 12); r('#a96e42', 0, 0, 1, 10); r(K, -3, -2, 5, 3); r('#a96e42', -2, -1, 3, 1); },
+  bandeira(r, n) { r(K, -1, -16, 3, 19); r('#a96e42', 0, -15, 1, 17); r(K, 2, -16, 10, 9 - n); r('#e8503a', 2, -15, 9, 6 - n); r('#ffd23f', 2, -13 + n, 9, 2); },
+  sacola(r) { r(K, -3, 1, 9, 9); r('#f1ece0', -2, 2, 7, 7); r('#d8cdb4', 3, 3, 2, 6); r('#62b56a', -2, -1, 2, 3); r('#d9a05a', 1, -3, 2, 5); r('#e8503a', 3, 0, 2, 2); },
+  sacoLixo(r) { r(K, -4, 1, 10, 10); r('#3c4250', -3, 2, 8, 8); r('#5b6b74', -2, 3, 2, 3); r(K, -1, -1, 4, 3); r('#5b6b74', 0, 0, 2, 1); },
+  cartas(r, n) { r(K, -4, -5, 10, 6); r('#fffaf0', -3, -4, 2, 4); r('#fffaf0', 0, -4 - n, 2, 4); r('#fffaf0', 3, -4, 2, 4); r('#e8503a', -3, -3, 1, 1); r(K, 0, -3 - n, 1, 1); r('#e8503a', 3, -3, 1, 1); },
+  pincel(r, n, t) { r(K, -1, -6, 3, 8); r('#c99657', 0, -3, 1, 4); r(['#e8503a', '#3f8fd6', '#f2b632', '#62b56a'][Math.floor(t / 2) % 4], 0, -5, 1, 2); },
+  giz(r) { r(K, -1, -3, 3, 4); r('#ffffff', 0, -2, 1, 2); },
+  pano(r, n, t, p) { const c = ['#e0b35a', '#7fa7c9', '#c98a8a', '#9bb58a'][(p ? p.id : 0) % 4]; r(K, -1 + n, -2, 4, 1); r(K, -2 + n, -1, 1, 4); r(K, 3 + n, -1, 1, 3); r(K, -1 + n, 3, 3, 1); r(K, 2 + n, 2, 1, 1); r(c, -1 + n, -1, 4, 3); r(c, -1 + n, 2, 3, 1); r('rgba(255,255,255,.4)', -1 + n, -1, 2, 1); r('rgba(43,28,47,.22)', 1 + n, 0, 1, 3); },
+  roupa(r, n) { r(K, -4, -2 - n, 9, 8); r('#8fb3d6', -3, -1 - n, 7, 6); r('#b9d2ea', -3, -1 - n, 7, 1); r(K, -5, -1 - n, 2, 4); r(K, 4, -1 - n, 2, 4); },
+  fralda(r) { r(K, -4, -1, 9, 6); r('#ffffff', -3, 0, 7, 4); r('#cfe3ee', -3, 3, 7, 1); r('#8fd3f2', -3, 0, 1, 1); r('#8fd3f2', 3, 0, 1, 1); },
+  kit(r) { r(K, -3, -3, 8, 8); r('#fffaf0', -2, -2, 6, 6); r('#e03c3c', 0, -1, 2, 4); r('#e03c3c', -1, 0, 4, 2); },
+  brinquedo(r, n) { r(K, -3 + n, -3, 8, 6); r('#e8503a', -2 + n, -1, 6, 2); r('#8fd3f2', -1 + n, -2, 3, 1); r('#ffd23f', -2 + n, 1, 1, 1); r('#ffd23f', 3 + n, 1, 1, 1); },
+  pipoca(r) { r(K, -2, -5, 7, 9); r('#e8503a', -1, -2, 5, 5); r('#fffaf0', 0, -2, 1, 5); r('#fffaf0', 2, -2, 1, 5); r('#fff6c8', -1, -4, 5, 2); },
+  coco(r) { r(K, -2, -7, 9, 9); r('#8a5632', -1, -6, 7, 7); r('#a97348', -1, -6, 5, 1); r('#fff2d8', 0, -4, 2, 2); r('#fff2d8', 3, -4, 2, 2); r(K, 1, -4, 1, 1); r(K, 4, -4, 1, 1); r('#e8503a', 1, -1, 3, 1); r('#5a9e4a', 1, -8, 3, 2); },
+  flor(r) { r(K, -2, -7, 5, 5); r('#4f9a48', 0, -3, 1, 5); r('#f49ac1', -1, -6, 3, 3); r('#ffd23f', 0, -5, 1, 1); },
+  racao(r, n) { r(K, -2, -2, 7, 5); r('#c99657', -1, -1, 5, 3); r('#ffe39a', -1, -1, 5, 1); if (n) { r('#ffe39a', 5, 2, 1, 1); r('#ffe39a', 6, 4, 1, 1); } },
+  microfone(r) { r(K, -1, -6, 5, 5); r('#c3cdd0', 0, -5, 3, 3); r(K, 0, -2, 3, 5); r('#59666e', 1, -1, 1, 3); },
+  baqueta(r, n) { r(K, -1, -4 + n * 3, 8, 3); r('#d9b27c', 0, -3 + n * 3, 6, 1); },
+  bola(r) { r(K, -2, -4, 6, 10); r(K, -4, -2, 10, 6); r('#ffd23f', -2, -3, 6, 8); r('#ffd23f', -3, -2, 8, 6); r('#e8503a', -3, -2, 3, 3); r('#3f8fd6', 2, 1, 3, 3); r('#fffaf0', 1, -3, 2, 3); r('#fffaf0', -1, 2, 2, 3); },
+  dardo(r, n) { r(K, n * 2, -2, 6, 3); r('#ffd23f', n * 2, -1, 2, 1); r('#c3cdd0', 2 + n * 2, -1, 3, 1); },
+  violao(r) { Mo.violao(em(r, -7, -14), 0, 0); },
+};
+
+const ciclo = (t, v, i, n, s) => { const x = t * v + i / n + ac(s + i); return x - Math.floor(x); }, a = v => Math.max(0, Math.min(1, v)).toFixed(2);
+const nota = (r, x, y, c) => { r(K, x - 1, y - 1, 6, 7); r(c, x + 2, y, 1, 4); r(c, x, y + 3, 3, 2); r(c, x + 3, y, 1, 2); };
+const coracao = (r, x, y, c) => { r(K, x - 1, y, 9, 4); r(K, x, y - 1, 7, 7); r(K, x + 2, y + 5, 3, 2); r(c, x, y, 3, 3); r(c, x + 4, y, 3, 3); r(c, x + 1, y + 1, 5, 3); r(c, x + 2, y + 4, 3, 1); r(c, x + 3, y + 5, 1, 1); r('#ffd6e2', x + 1, y, 1, 1); };
+const estrela = (r, x, y, f, c) => { const k = f < .5 ? f * 2 : 2 - f * 2; if (k > .55) { r(c, x - 2, y, 5, 1); r(c, x, y - 2, 1, 5); } else if (k > .2) { r(c, x - 1, y, 3, 1); r(c, x, y - 1, 1, 3); } else r(c, x, y, 1, 1); };
+E.FX = {
+  vapor(r, t, s) { for (let i = 0; i < 3; i++) { const f = ciclo(t, .55, i, 3, s); r('rgba(255,255,255,' + a(.8 - f * .8) + ')', i * 3 - 4 + S(t * 3 + i) * 1.4, -f * 11, 2, 3); } },
+  fumaca(r, t, s) { for (let i = 0; i < 5; i++) { const f = ciclo(t, .32, i, 5, s), w = 3 + f * 5; r('rgba(120,120,130,' + a(.6 - f * .6) + ')', S(t * 1.3 + i * 2) * 3 * f - w / 2, -f * 26, w, w * .8); } },
+  nota(r, t, s) { for (let i = 0; i < 2; i++) { const f = ciclo(t, .45, i, 2, s); if (f < .92) nota(r, (i ? 4 : -7) + S(t * 4 + i * 2) * 1.5, -3 - f * 13, ['#ffd23f', '#8fd3f2', '#f49ac1', '#8ee0a8'][Math.floor(t * .45 + i * 2 + s) & 3]); } },
+  coracao(r, t, s) { for (let i = 0; i < 2; i++) { const f = ciclo(t, .5, i, 2, s); if (f < .9) coracao(r, (i ? 2 : -7) + S(t * 3 + i) * 2, -f * 14, i ? '#f2618a' : '#e8404f'); } },
+  partido(r, t) { const d = Math.min(2, t % 2.4); coracao(r, -3, -8, '#b05a72'); r(K, 0, -8, 1, 2); r(K, 1, -6, 1, 2); r(K, 0, -4 + (d > 1 ? 1 : 0), 1, 2); },
+  raiva(r, t) { const k = Math.floor(t * 6) % 2; for (const q of [[-9, -4], [5, -6]]) { const x = q[0], y = q[1] - k; r(K, x - 1, y - 1, 7, 7); r('#e8503a', x, y, 2, 2); r('#e8503a', x + 3, y, 2, 2); r('#e8503a', x, y + 3, 2, 2); r('#e8503a', x + 3, y + 3, 2, 2); r('#ff8a6a', x + 2, y + 2, 1, 1); } },
+  suor(r, t, s) { for (let i = 0; i < 2; i++) { const f = ciclo(t, .9, i, 2, s), x = i ? 7 : -8; if (f < .75) { r(K, x - 1, 3 + f * 7, 4, 5); r('#8fd3f2', x, 4 + f * 7, 2, 3); r('#e6f6fa', x, 4 + f * 7, 1, 1); } } },
+  lagrima(r, t, s) { for (let i = 0; i < 4; i++) { const f = ciclo(t, 1.1, i, 4, s), l = i % 2 ? 1 : -1; r('#7cc8f2', l * (4 + f * 5), 9 + f * f * 13 - f * 4, 2, 2); } },
+  brilho(r, t, s) { for (let i = 0; i < 4; i++) { const f = ciclo(t, .7, i, 4, s), q = Math.floor(t * .7 + i / 4 + ac(s + i)); estrela(r, (ac(q + i * 7) - .5) * 20 | 0, (ac(q * 3 + i) - .7) * 14 | 0, f, i % 2 ? '#fff6c8' : '#ffffff'); } },
+  z(r, t, s) { for (let i = 0; i < 2; i++) { const f = ciclo(t, .3, i, 2, s); if (f > .94) continue; const x = 5 + f * 7 + S(t * 2 + i) * 1.2, y = -2 - f * 13, w = f < .4 ? 3 : 4; r(K, x - 1, y - 1, w + 2, w + 2); r('#dfe9ff', x, y, w, 1); r('#dfe9ff', x + w - 2, y + 1, 1, 1); if (w > 3) r('#dfe9ff', x + 1, y + 2, 1, 1); r('#dfe9ff', x, y + w - 1, w, 1); } },
+  poeira(r, t, s) { for (let i = 0; i < 5; i++) { const f = ciclo(t, .9, i, 5, s), l = i % 2 ? 1 : -1; r('rgba(224,208,170,' + a(.8 - f * .8) + ')', l * (3 + f * 9), -1 - f * 6, 2 + f * 2, 2 + f * 2); } },
+  bolha(r, t, s) { for (let i = 0; i < 5; i++) { const f = ciclo(t, .4, i, 5, s), x = (ac(s + i * 3) - .5) * 14 + S(t * 2 + i) * 1.5, y = 3 - f * 15; r('rgba(255,255,255,.85)', x, y, 3, 1); r('rgba(255,255,255,.85)', x, y + 2, 3, 1); r('rgba(255,255,255,.85)', x - 1, y + 1, 1, 1); r('rgba(190,230,250,.6)', x, y + 1, 3, 1); r('rgba(255,255,255,.85)', x + 3, y + 1, 1, 1); } },
+  faisca(r, t, s) { const b = t * 1.6 + ac(s); if (b % 1 > .6) return; const f = b % 1 / .6; for (let i = 0; i < 6; i++) { const g = i * 1.05 + Math.floor(b); r(i % 2 ? '#ffd23f' : '#fff6c8', Math.cos(g) * f * 9, S(g) * f * 7 + f * f * 6, f < .5 ? 2 : 1, f < .5 ? 2 : 1); } },
+  gota(r, t, s) { for (let i = 0; i < 6; i++) { const f = ciclo(t, 1.3, i, 6, s); r(i % 2 ? '#8fd3f2' : '#d8f2fb', (ac(s + i * 5) - .5) * 10, -4 + f * 12, 1, 2); } },
+  chuveirada(r, t, s) { for (let i = 0; i < 12; i++) { const f = ciclo(t, 1.7, i, 12, s); r('rgba(216,242,251,.9)', (ac(s + i * 3) - .5) * 12, f * 24, 1, 3); } },
+  folha(r, t, s) { for (let i = 0; i < 4; i++) { const f = ciclo(t, .55, i, 4, s); r(i % 2 ? '#8fd07c' : '#4f9a48', (ac(s + i * 3) - .5) * 14 + S(t * 4 + i) * 2, -6 + f * 14, 2, 1); } },
+  mosca(r, t, s) { for (let i = 0; i < 3; i++) { const x = S(t * 3.1 + i * 2 + s) * 9, y = -2 + S(t * 4.7 + i * 3) * 6; r('#2b2230', x, y, 1, 1); r('rgba(255,255,255,.7)', x + (Math.floor(t * 16) % 2 ? 1 : -1), y - 1, 1, 1); } },
+  vento(r, t, s) { for (let i = 0; i < 4; i++) { const f = ciclo(t, 1.1, i, 4, s); r('rgba(235,248,252,' + a(.9 - f) + ')', -10 + f * 20, -8 + i * 5, 5, 1); } },
+  flash(r, t) { if (t % 2.6 > .16) return; r('rgba(255,255,255,.5)', -14, -14, 28, 28); r('#ffffff', -6, -6, 12, 12); },
+  susto(r, t) { const y = -9 - Math.abs(S(t * 9)) * 2; r(K, -1, y - 1, 4, 11); r('#ffd23f', 0, y, 2, 6); r('#ffd23f', 0, y + 7, 2, 2); },
+  pensa(r, t, s) { const n = Math.floor(t * 1.6 + s) % 4; r('#ffffff', 5, 0, 2, 2); r('#ffffff', 7, -4, 3, 3); r(K, 3, -13, 15, 8); r('#ffffff', 4, -12, 13, 6); r('#ffffff', 5, -13, 11, 8); for (let i = 0; i < n; i++) r('#5b6b74', 6 + i * 3, -9, 2, 2); },
+  riso(r, t) { const k = Math.floor(t * 7) % 2; r('#ffd23f', -10 - k, 5, 3, 1); r('#ffd23f', -9 - k, 2, 2, 1); r('#ffd23f', 8 + k, 5, 3, 1); r('#ffd23f', 8 + k, 2, 2, 1); },
+  berro(r, t) { const k = Math.floor(t * 8) % 3; for (const l of [-1, 1]) for (let i = 0; i < 3; i++) r('#fff2d8', l * (9 + k + (i === 1 ? 2 : 0)) - (l < 0 ? 3 : 0), 3 + i * 3, 3, 1); },
+  curativo(r, t, s) { for (let i = 0; i < 2; i++) { const f = ciclo(t, .6, i, 2, s), x = i ? 3 : -6, y = -f * 10; if (f > .85) continue; r(K, x - 1, y - 1, 7, 7); r('#8ee0a8', x + 2, y, 1, 5); r('#8ee0a8', x, y + 2, 5, 1); } },
+  febre(r, t, s) { for (let i = 0; i < 2; i++) { const f = ciclo(t, .5, i, 2, s); r('rgba(240,120,90,' + a(.8 - f * .8) + ')', i ? 5 : -7, -f * 6, 2, 3); } },
+  confete(r, t, s) { for (let i = 0; i < 9; i++) { const f = ciclo(t, .6, i, 9, s); r(P[i % 7], (ac(s + i * 3) - .5) * 26, -12 + f * 22, 2, 1 + (Math.floor(t * 8 + i) % 2)); } },
+  tique(r, t) { const x = S(t * 5) > 0 ? 1 : -1; r('rgba(255,255,255,.8)', x * 9, 0, 2, 1); r('rgba(255,255,255,.8)', x * 8, -3, 1, 2); },
+};
+
+const chama = (r, x, y, w, t) => { const f = t * 9 | 0; for (let k = 0; k < w; k++) { const h = 2 + ac(f + k * 7) * 4; r(k % 3 ? '#ff7a3c' : '#e8503a', x + k, y + 3 - h, 1, h); if (k && k < w - 1) r('#ffd23f', x + k, y + 3 - h * .55, 1, h * .55); } r('#fff0b0', x + (w >> 1), y + 1, 1, 2); };
+const pote = (r, x, y, t) => { r(K, x, y, 11, 7); r('#7d8c94', x + 1, y + 1, 9, 5); r('#a9b6bc', x + 1, y + 1, 9, 1); r('#e08d3c', x + 2, y + 1, 7, 1); const f = t * 5 | 0; r('#ffe39a', x + 3 + f % 4, y, 1, 1); };
+const LENHA = { fogaoLenha: [1, -9], fornoPizza: [2, -4], churrasqueira: [2, -8], fogueira: [2, -6], fogareiro: [2, -4], microondas: null };
+E.MAO.madeira = E.MAO.galho = E.MAO.lenha; E.MAO.metal = E.MAO.ferramenta;
+E.USO = {
+  abre(r, t, o, D) { if (o.t === 'geladeira') return Mo.vivo.geladeira(r); if (o.t === 'caixote') return Mo.vivo.caixote(r); if (/^bau$/.test(D.forma || '')) { r(K, 1, -7, 14, 4); r('#dfe8eb', 2, -6, 12, 2); } const f = t * .9 % 1; if (f < .7) { r(K, 5, -5 - f * 9, 6, 6); r(P[(t * .9 | 0) % 7], 6, -4 - f * 9, 4, 4); r('rgba(255,255,255,.5)', 6, -4 - f * 9, 1, 3); } },
+  panela(r, t, o) { if (o.t === 'fogao') return Mo.vivo.fogo(r, t, true); if (o.t === 'microondas') { r(t * 4 % 2 < 1 ? '#ffe39a' : '#ffd23f', 4, -7, 5, 5); r(K, 5, -4, 3, 1); return; } const q = LENHA[o.t] || [3, -8]; if (o.t === 'fogueira' || o.t === 'fogareiro') chama(r, 5, 5, 6, t); pote(r, q[0], q[1], t); },
+  cafe(r, t, o) { if (o.t === 'cafeteira') { r('#5a3020', 6, -5 + (t * 3 % 2 | 0), 2, 3); r('#ff5a3c', 10, -9, 1, 1); return; } Mo.vivo.cafe(r); },
+  agua(r, t, o) { if (o.t === 'pia') return Mo.vivo.agua(r, t); const f = t * 10 | 0, y = { tanque: -4, bacia: 3, filtro: 3, bebedouro: 2, geladeiraVidro: 99, maquinaRefri: 99, fonte: 2 }[o.t]; if (y === 99) return; r('#d8f2fb', 6, y == null ? 4 : y, 2, 4); r('#ffffff', 4 + ac(f) * 7 | 0, (y == null ? 4 : y) + 4, 1, 1); r('#ffffff', 4 + ac(f + 5) * 7 | 0, (y == null ? 4 : y) + 3, 1, 1); },
+  espuma(r, t, o) { const q = o.t === 'bacia' ? em(r, 0, 5) : o.t === 'tanque' ? em(r, -3, 0) : r; Mo.vivo.espuma(q, t); if (o.t === 'pia') Mo.vivo.agua(r, t); },
+  tv(r, t, o, D, giro) { if (giro === 'f') { const f = t * 1.7 | 0, c = [['#5f9fc0', '#a7d8ec', '#ffd23f'], ['#6b4fa0', '#f2796a', '#8ee0a8'], ['#3f8f6c', '#ffe39a', '#fffaf0'], ['#b5566b', '#ffd23f', '#8fd3f2']][ac(f) * 4 | 0]; r(c[0], 2, -11, 12, 8); r(c[1], 2 + (ac(f + 3) * 7 | 0), -9, 4, 6); r(c[2], 3 + (ac(f + 5) * 9 | 0), -10, 2, 2); r('rgba(160,215,240,' + (ac(t * 11 | 0) < .5 ? '.17' : '.12') + ')', -6, 15, 28, 18); return; } Mo.vivo.tv(giro === 'e' ? vira16(r) : r, t); },
+  jogo(r, t) { Mo.vivo.jogo(r, t); }, texto(r, t) { Mo.vivo.texto(r, t); }, radio(r, t) { Mo.vivo.radio(r, t); }, estante(r, t, o) { Mo.vivo.estante(o.t === 'estante' ? r : em(r, 0, 4), t); }, folhas(r, t) { Mo.vivo.folhas(r, t); },
+  telona(r, t, o, D, giro, x) { const f = t * .8 | 0, c = [['#25406b', '#ffd23f', '#e8503a'], ['#6b2f4f', '#f2b7a0', '#fffaf0'], ['#2f6b4f', '#a7d8ec', '#8a5632'], ['#8fd3f2', '#7fb45a', '#fff6d8']][ac(f) * 4 | 0]; r(c[0], 0, -9, 16, 16); r(c[1], (ac(f + x) * 11 | 0), -6 + S(t * 3 + x) * 2, 4, 7); r(c[2], 0, 4, 16, 3); r('rgba(200,225,255,' + (ac(t * 9 | 0) < .5 ? '.10' : '.06') + ')', -2, 12, 20, 40); },
+  lavadora(r, t, o) { if (o.t !== 'lavadora') return E.USO.espuma(r, t, o); const x = Math.floor(t * 14) % 2; r('#7cc8e6', 5, 6, 6, 6); for (let k = 0; k < 3; k++) { const g = t * 7 + k * 2.1; r(P[(k * 3 + 1) % 7], 7 + Math.cos(g) * 2, 8 + S(g) * 2, 2, 2); } r('#ffffff', 5 + x, 6, 2, 1); r('#ff5a3c', 3, 2, 1, 1); },
+  vitrola(r, t) { const g = Math.floor(t * 6) % 4; r('#fffaf0', [6, 8, 6, 4][g], [-2, 0, 2, 0][g], 1, 1); },
+  fliper(r, t) { const f = t * 7 | 0, y = 15 - 28; r('#12202b', 3, y + 6, 10, 8); r('#62b56a', 4, y + 12, 8, 1); r('#ffd23f', 4 + f % 8, y + 10 - (f % 4 === 1 || f % 4 === 2 ? 2 : 0), 1, 2); r('#e8503a', 11 - f % 7, y + 11, 1, 1); r('#8fd3f2', 5 + f * 3 % 6, y + 7, 1, 1); r(f % 2 ? '#ffd23f' : '#e8503a', 3, y + 2, 10, 2); },
+  sinuca(r, t) { const k = t * .7 % 1, x = 4 + Math.abs(S(k * 6)) * 7; r('#fffaf0', x, 1 + k * 2, 2, 2); r('#e8503a', 11 - k * 4, 3, 2, 2); },
+  pingue(r, t) { const k = Math.abs((t * 1.4 % 2) - 1); r('#ffd23f', 1 + k * 13, -4 - Math.abs(S(k * 6.28)) * 6, 2, 2); },
+  pebolim(r, t) { r('#fffaf0', 5 + S(t * 5) * 3, 1 + S(t * 7) * 2, 2, 2); },
+  xadrez(r, t) { r('#fffaf0', 4 + (t * .5 | 0) % 4 * 2, -3, 1, 2); },
+  saco(r, t) { const x = S(t * 9) * 2; r(K, 5 + x, -10, 8, 19); r('#a9543f', 6 + x, -9, 6, 17); r('#c56b52', 6 + x, -9, 2, 17); r('#fffaf0', 6 + x, -3, 6, 1); },
+  cesta(r, t) { const f = t * .6 % 1, x = -6 + f * 13, y = 4 - S(f * 3.14) * 20 - f * 8; r(K, x, y, 6, 6); r('#e08d3c', x + 1, y + 1, 4, 4); r(K, x + 1, y + 2, 4, 1); },
+  trave(r, t) { const f = t * .7 % 1; r(K, 5 + S(f * 9) * 3, 14 - f * 12, 5, 5); r('#fffaf0', 6 + S(f * 9) * 3, 15 - f * 12, 3, 3); },
+  volei(r, t) { const f = t * .55 % 2, k = f < 1 ? f : 2 - f; r(K, -8 + k * 26, 2 - S(k * 3.14) * 20, 6, 6); r('#fff6c8', -7 + k * 26, 3 - S(k * 3.14) * 20, 4, 4); },
+  tela(r, t) { const c = ['#e8503a', '#3f8fd6', '#f2b632', '#62b56a'], n = Math.min(9, t * .7 % 11 | 0); r('#fffaf0', 2, -10, 12, 12); for (let i = 0; i < n; i++) r(c[i % 4], 3 + (i * 5) % 9, -9 + (i * 7) % 9, 3, 2); },
+  torno(r, t) { const f = t * 8 | 0, w = 6 + S(t) * 1; r('#c98d6a', 8 - w / 2, -4, w, 7); r('#e0ab88', 8 - w / 2 + f % 3, -4, 1, 7); r('#a9704f', 6, 2, 5, 1); },
+  bichinho(r, t, o) { if (o.t === 'aquario') { r('#ffe39a', 5 + ac(t * 2 | 0) * 6, -8 + t * 4 % 8, 1, 1); return; } const f = t * 1.3 % 1; for (let i = 0; i < 4; i++) r('#ffe39a', 4 + i * 2, 8 + f * 5, 1, 1); },
+  brinca(r, t, o) { if (o.t === 'escorregador') return; if (o.t === 'leme') { const g = t * 2; r('#ffd23f', 7 + Math.cos(g) * 5, -5 + S(g) * 5, 2, 2); return; } const f = t * 2 | 0; r('#fff6c8', 2 + f % 3 * 5, -5 - f % 2 * 2, 1, 1); },
+  piano(r, t) { const f = t * 6 | 0; r('#ffd23f', 2 + ac(f) * 11 | 0, 3, 1, 2); r('#ffd23f', 2 + ac(f + 4) * 11 | 0, 3, 1, 2); },
+  bateria(r, t) { const f = Math.floor(t * 6); r('#ffe39a', f % 2 ? 1 : 12, f % 2 ? -10 : -12, 4, 1); r('#ffffff', f % 3 ? 3 : 10, -4, 3, 1); },
+  mexe(r, t) { const f = t * 3 | 0; r('rgba(255,255,255,.8)', 3 + f % 3 * 4, -6 - f % 2, 1, 2); r('rgba(255,255,255,.8)', 11 - f % 3 * 3, -5 - (f + 1) % 2, 1, 2); },
+};
+const brilhoDagua = (r, t, o) => { const f = t * .9 + ac(o.c) * 9, k = Math.floor(f), q = f - k; if (q < .6) r('rgba(255,255,255,' + a(.75 - q) + ')', 2 + ac(k + o.c) * 8, 3 + ac(k * 3 + o.c) * 9, 3 + q * 4, 1); };
+E.VIVO = {
+  lareira: (r, t) => chama(r, 5, 7, 6, t), fogueira: (r, t) => chama(r, 5, 3, 6, t), forja: (r, t) => chama(r, 4, 2, 8, t), lenha: (r, t, o) => { if (o.t === 'fogaoLenha') chama(r, 5, 8, 6, t); }, forno: (r, t) => chama(r, 5, 8, 6, t), fogareiro: (r, t) => chama(r, 5, 6, 5, t),
+  churrasqueira: (r, t) => { const f = t * 4 | 0; r('#ff7a3c', 2 + ac(f) * 11, 0, 2, 1); r('rgba(255,255,255,.35)', 5 + S(t * 2) * 2, -6 - t * 4 % 6, 2, 2); },
+  velas: (r, t) => { for (const q of [[2, 0], [6, -4], [11, -1]]) { const f = ac(Math.floor(t * 8) + q[0]); r('#ffb03a', q[0] + 1, q[1] - 3 - (f > .5 ? 1 : 0), 1, 3); r('rgba(255,220,140,.25)', q[0] - 1, q[1] - 4, 5, 5); } },
+  altar: (r, t) => { for (const x of [2, 12]) { r('#ffb03a', x, -9 - (ac(Math.floor(t * 8) + x) > .5 ? 1 : 0), 2, 2); r('rgba(255,220,140,.22)', x - 2, -11, 6, 5); } },
+  lago: brilhoDagua, piscina: brilhoDagua, mar: (r, t, o) => { const f = S(t * .9 + o.c * .7); r('rgba(255,255,255,.28)', 1 + (f + 1) * 5, 4, 4, 1); r('rgba(255,255,255,.2)', 9 - f * 4, 11, 3, 1); }, nascente: (r, t) => { const f = t * 8 | 0; r('#ffffff', 7 + f % 2, 0, 1, 3); r('#dff3fa', 5 + f % 4, 6, 3, 1); },
+  cachoeira: (r, t) => { const f = t * 14 % 26; for (let i = 0; i < 5; i++) r('rgba(255,255,255,.7)', 4 + i * 2 - i % 2, -14 + (f + i * 7) % 24, 1, 4); r('#ffffff', 2 + t * 9 % 11, 10, 2, 2); },
+  fonte: (r, t) => { for (let i = 0; i < 6; i++) { const f = (t * 1.1 + i / 6) % 1, l = i % 2 ? 1 : -1; r('#dff3fa', 8 + l * f * 6, -11 - S(f * 3.14) * 4 + f * 15, 1, 2); } },
+  aquario: (r, t) => { const k = Math.floor(t / 3) % 2, f = t % 3 / 3, x = k ? 11 - f * 7 : 3 + f * 7; r('#8fd3f2', 4, -3, 8, 4); r('#f08a3c', x, -2 + S(t * 2), 3, 2); r('#f08a3c', k ? x + 3 : x - 1, -2 + S(t * 2), 1, 1); r('#dff3fa', 11, 2 - t * 3 % 7, 1, 1); },
+  gaiola: (r, t) => { if (t % 3 < .3) { r('#eef6f8', 6, -6, 4, 4); r('#5cb464', 6, -8, 4, 4); r('#ffd23f', 10, -7, 1, 1); } },
+  galinheiro: (r, t) => { const k = t % 2.2 < .5 ? 1 : 0; if (k) { r('#3a2620', 8, 2, 3, 3); r('#fffaf0', 8, 5, 3, 3); r('#ffb03a', 11, 7, 1, 1); } },
+  cao: (r, t) => { if (Math.floor(t * 5) % 2) { r('#3a2620', 9, 12, 3, 1); r('#c98d56', 9, 13, 3, 1); } r('#e8707a', 7, 12, 2, t % 2 < 1 ? 2 : 1); }, gato: (r, t) => { r('#e08d3c', 5, 3 - (t % 3 < 1.5 ? 0 : 1), 6, 1); if (t % 5 < .3) r('#e08d3c', 7, 1, 1, 1); },
+  colmeia: (r, t) => { for (let i = 0; i < 3; i++) r('#ffd23f', 8 + S(t * 2.3 + i * 2) * 8, -2 + S(t * 3.1 + i) * 8, 1, 1); },
+  ventilador: (r, t, o, m) => { if (!m.luz) return; const g = t * 14; for (let i = 0; i < 3; i++) { const q = g + i * 2.09; r('rgba(235,245,250,.8)', 8 + Math.cos(q) * 4 - 1, -8 + S(q) * 4 - 1, 2, 2); } r('rgba(235,248,252,.45)', -3 - t * 9 % 5, -8, 3, 1); r('rgba(235,248,252,.45)', 17 + t * 9 % 5, -5, 3, 1); },
+  relogio: (r, t) => { r('#3a2620', 5, -2, 6, 12); const x = S(t * 3) * 2; r('#e0ad3a', 8 + x * .5, -2, 1, 7); r('#ffd23f', 7 + x, 4, 3, 3); },
+  semaforo: (r, t) => { const k = Math.floor(t / 4) % 3; r(k === 0 ? '#ff5a4a' : '#5a2420', 7, -13, 2, 2); r(k === 2 ? '#ffd23f' : '#6a5a28', 7, -9, 2, 2); r(k === 1 ? '#62e08a' : '#2f6b45', 7, -5, 2, 2); },
+  luzes: (r, t, o, m) => { if (!m.luz) return; for (let i = 0; i < 6; i++) if (ac((t * 3 | 0) + i * 5 + o.c) > .5) r('#dfffe9', 8 + ac(i + (t * 3 | 0)) * 3, -12 + i * 4, 1, 1); },
+  gerador: (r, t, o, m) => { if (m.luz) r('rgba(140,140,150,.5)', 3 + S(t * 3), -5 - t * 5 % 7, 2, 2); }, painel: (r, t, o, m) => { if (m.luz && t % 1 < .5) r('#62e08a', 11, -10, 1, 1); },
+  varal: (r, t) => { const x = S(t * 1.8) > 0 ? 1 : 0; r('rgba(43,28,47,.25)', 3 + x, 3, 9, 1); }, pipoca: (r, t) => { for (let i = 0; i < 3; i++) { const f = (t * 1.2 + i / 3) % 1; r('#fff6c8', 5 + i * 2, -4 - S(f * 3.14) * 4, 1, 1); } },
+  sorvete: null, lampiao: (r, t) => { r(ac(t * 7 | 0) > .5 ? '#ffb03a' : '#ffd23f', 7, 6, 2, 4); r('rgba(255,220,140,.18)', 0, -2, 16, 16); }, urso: null,
+};
+E.chama = chama; E.coracao = coracao; E.nota = nota;
+E.TAPA = {
+  porta: r => Mo.vivo.porta(r), tapume: r => Mo.vivo.tapume(r), cortina: (r, t) => Mo.vivo.cortina(r, t),
+  moita(r, t) { const x = S(t * 5) > .7 ? 1 : 0; for (const q of [[-3, -1, 9, 14], [5, -4, 9, 17], [11, 0, 8, 13]]) { r(K, q[0] - 1 + x, q[1], q[2] + 2, q[3]); r(K, q[0] + x, q[1] - 1, q[2], q[3] + 2); } for (const q of [[-3, -1, 9, 14], [5, -4, 9, 17], [11, 0, 8, 13]]) { r('#3f8f4c', q[0] + x, q[1], q[2], q[3]); r('#62b56a', q[0] + x, q[1], q[2] - 2, 2); r('#2f6e3a', q[0] + 1 + x, q[1] + q[3] - 2, q[2] - 1, 2); } r('#8fd07c', 1 + x, 3, 2, 1); r('#8fd07c', 9 + x, 1, 2, 1); r('#8fd07c', 13 + x, 5, 2, 1); },
+  espuma(r, t) { r(K, 0, -2, 16, 17); r('#eaf6fb', 1, -1, 14, 15); for (let k = 0; k < 9; k++) { const x = 1 + k * 5 % 12, y = -3 + (k * 7 % 13) + S(t * 2 + k); r('#ffffff', x, y, 4, 3); r('#cfe8f3', x + 3, y + 2, 1, 1); } },
+  bacia(r, t) { r(K, -1, 1, 18, 14); r('#7fa6d8', 0, 6, 16, 8); r('#a9c6ea', 0, 6, 16, 1); r('#5f86b8', 0, 12, 16, 2); for (let k = 0; k < 7; k++) r('#ffffff', k * 2 + S(t * 3 + k) * .8, 2 + k % 2, 4, 4); },
+  toalha(r) { r(K, 0, 5, 16, 10); r('#f49ac1', 1, 6, 14, 8); r('#ffd0e2', 1, 6, 14, 2); r('#d87aa5', 1, 12, 14, 1); },
+  agua(r, t) { r('#5fb4dc', -2, 4, 20, 13); r('#8fd3f2', -1 + S(t * 2) * 2, 4, 18, 2); r('#ffffff', 0 + S(t * 3) * 2, 5, 5, 1); r('#ffffff', 10 - S(t * 3) * 2, 6, 5, 1); },
+};
+E.MESA = {
+  prato(r, t, x, y, resta) { const k = resta == null ? 1 : resta; r(K, x, y, 9, 5); r('#fffaf0', x + 1, y + 1, 7, 3); if (k > .12) r('#e08d3c', x + 2, y + 1, k > .6 ? 3 : 2, k > .35 ? 2 : 1); if (k > .5) r('#62b56a', x + 5, y + 2, k > .75 ? 2 : 1, 1); else r('#e8d8bc', x + 5, y + 2, 1, 1); },
+  xicara(r, t, x, y) { r(K, x + 2, y - 1, 6, 5); r('#fffaf0', x + 3, y, 4, 3); r('#7a4b2c', x + 3, y, 4, 1); E.FX.vapor(em(r, x + 5, y - 2), t, 3); },
+  cartas(r, t, x, y) { const n = Math.floor(t * .7) % 4; for (let i = 0; i <= n; i++) { r(K, x + i * 3 - 1, y - 1 + i % 2, 5, 6); r('#fffaf0', x + i * 3, y + i % 2, 3, 4); r(i % 2 ? '#e8503a' : K, x + i * 3 + 1, y + 1 + i % 2, 1, 1); } },
+  caderno(r, t, x, y) { r(K, x, y - 1, 9, 6); r('#fffaf0', x + 1, y, 7, 4); r('#8fb3c4', x + 2, y + 1, 1 + Math.floor(t * 2) % 5, 1); r('#8fb3c4', x + 2, y + 3, 4, 1); },
+};
+})(MLS);

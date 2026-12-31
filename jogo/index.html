@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Minimal Life Sim</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f1526">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<section id="inicio" class="pagina"></section>
+<section id="regras" class="pagina" hidden></section>
+<section id="elenco" class="pagina" hidden></section>
+<section id="blocos" class="pagina" hidden></section>
+<section id="ajustes" class="pagina" hidden></section>
+
+<section id="filme" class="filme" hidden>
+  <canvas id="tela" aria-label="O lugar visto de cima. Toque em alguém para seguir."></canvas>
+  <header class="hud cima">
+    <button id="sair" class="bi" aria-label="Voltar ao início"></button>
+    <div class="relogio"><b id="hora"></b><i id="ceu" class="ceu" role="img"></i><span id="dia"></span><div id="reservas" class="reservas"></div></div>
+    <button id="sino" class="bi sino" aria-label="Notícias"></button>
+    <button id="menu" class="bi" aria-label="Mais opções"></button>
+  </header>
+  <div id="horinha" class="horinha" aria-hidden="true"><b></b><span></span></div>
+  <div id="placar" class="placar" hidden></div>
+  <div id="acelera" class="acelera" hidden></div>
+  <button id="plantao" class="plantao"></button>
+  <div class="falas"><div id="falas" class="narracao" role="log" aria-live="polite"></div><div id="dialogo" class="dialogo" role="log" aria-live="polite" hidden></div></div>
+  <footer class="hud baixo">
+    <div class="comando"><button id="toca" class="bi toca"></button><div class="vel" role="group" aria-label="Velocidade"><button data-v="1">1×</button><button data-v="5">5×</button><button data-v="20">20×</button></div><span class="vao"></span><button id="camera" class="camera"></button><button id="pular" class="bi" aria-label="Pular tempo e ler o resumo"></button></div>
+    <nav id="gente" class="gente fila" aria-label="Quem seguir"></nav>
+  </footer>
+  <div id="balao" class="balao" role="dialog" aria-label="Quem é" hidden></div>
+  <div id="marcando" class="marca-barra" role="group" aria-label="Pessoas escolhidas" hidden></div>
+  <div id="painel" class="painel" hidden></div>
+  <div id="cartela" class="cartela" hidden></div>
+  <div id="resumo" class="creditos resumo" hidden></div>
+  <div id="creditos" class="creditos" hidden></div>
+</section>
+
+<script>
+// aparelho com navegador antigo demais: explica em vez de ficar em branco
+try { new Function('let f=(a=1)=>{const {b}=a;return `${b}`};class X{}')(); } catch (e) { document.getElementById('inicio').innerHTML = '<div class="miolo-p" style="padding-top:4rem"><h1>Minimal Life Sim</h1><p>Atualize o app "Android System WebView" na Play Store e abra de novo.</p></div>'; }
+</script>
+<script src="dados/necessidades.js"></script>
+<script src="dados/blocos.js"></script>
+<script src="dados/biblioteca.js"></script>
+<script src="dados/ambientes.js"></script>
+<script src="dados/lugares.js"></script>
+<script src="dados/acervo.js"></script>
+<script src="dados/acervo-casa.js"></script>
+<script src="dados/acervo-cidade.js"></script>
+<script src="dados/acervo-servico.js"></script>
+<script src="dados/acervo-mundo.js"></script>
+<script src="dados/lugares-novos.js"></script>
+<script src="dados/serventias.js"></script>
+<script src="dados/materia.js"></script>
+<script src="dados/preparo.js"></script>
+<script src="dados/vestuario.js"></script>
+<script src="dados/costumes.js"></script>
+<script src="dados/encontros.js"></script>
+<script src="dados/rede.js"></script>
+<script src="dados/aparencia.js"></script>
+<script src="dados/moda.js"></script>
+<script src="dados/pessoas.js"></script>
+<script src="dados/cenarios.js"></script>
+<script src="dados/cenas.js"></script>
+<script src="dados/cenas-novas.js"></script>
+<script src="dados/cenas-mais.js"></script>
+<script src="dados/falas.js"></script>
+<script src="dados/falas-vida.js"></script>
+<script src="dados/falas-mundo.js"></script>
+<script src="dados/falas-dia.js"></script>
+<script src="dados/falas-gente.js"></script>
+<script src="dados/falas-lugar.js"></script>
+<script src="dados/assuntos.js"></script>
+<script src="dados/perguntas.js"></script>
+<script src="dados/casos.js"></script>
+<script src="dados/historias-mais.js"></script>
+<script src="dados/repertorio.js"></script>
+<script src="dados/falas-enredo.js"></script><script src="dados/conversas-mundo.js"></script>
+<script src="dados/provas.js"></script>
+<script src="dados/provas-novas.js"></script>
+<script src="dados/experiencias.js"></script>
+<script src="dados/vinheta.js"></script>
+<script src="dados/prologos.js"></script>
+<script src="dados/prologos-app.js"></script>
+<script src="dados/lances.js"></script>
+<script src="dados/lances-desenhos.js"></script>
+<script src="dados/falas-jogo.js"></script>
+<script src="dados/falas-oficio.js"></script>
+<script src="dados/bichos.js"></script>
+<script src="dados/bichos-natureza.js"></script><script src="dados/pelagens.js"></script>
+<script src="dados/acolhida.js"></script>
+<script src="dados/idioleto.js"></script>
+<script src="dados/conversas-mais.js"></script>
+<script src="dados/comentarios.js"></script>
+<script src="dados/falas-papeis.js"></script>
+<script src="dados/falas-reacao.js"></script>
+<script src="dados/roteiros-jogo.js"></script>
+<script src="dados/roteiros-vida.js"></script>
+<script src="dados/roteiros-mais.js"></script>
+<script src="dados/roteiros-crise.js"></script>
+<script src="dados/lacos.js"></script>
+<script src="dados/roteiros-relacoes.js"></script><script src="dados/brigas-mais.js"></script>
+<script src="motor/mundo.js"></script>
+<script src="motor/mente.js"></script>
+<script src="motor/acoes.js"></script>
+<script src="motor/corpo.js"></script>
+<script src="motor/lingua.js"></script>
+<script src="motor/cronica.js"></script>
+<script src="motor/cronicas.js"></script>
+<script src="motor/conversa.js"></script>
+<script src="motor/cena.js"></script>
+<script src="motor/social.js"></script>
+<script src="motor/criancas.js"></script>
+<script src="motor/roupas.js"></script>
+<script src="motor/grupo.js"></script>
+<script src="motor/improviso.js"></script>
+<script src="motor/natureza.js"></script><script src="motor/ceu.js"></script>
+<script src="motor/janela.js"></script>
+<script src="motor/usos.js"></script>
+<script src="motor/sensacoes.js"></script>
+<script src="motor/meios.js"></script>
+<script src="motor/vida.js"></script>
+<script src="motor/materia.js"></script>
+<script src="motor/gestos.js"></script>
+<script src="motor/afeto.js"></script>
+<script src="motor/espaco.js"></script>
+<script src="motor/despedida.js"></script><script src="motor/enredo.js"></script><script src="motor/pauta.js"></script><script src="motor/comenta.js"></script>
+<script src="motor/juizo.js"></script>
+<script src="motor/oficio.js"></script>
+<script src="motor/preparo.js"></script>
+<script src="motor/vestuario.js"></script>
+<script src="motor/provas.js"></script>
+<script src="motor/desafios.js"></script>
+<script src="motor/desafios-mesa.js"></script>
+<script src="motor/desafios-novos.js"></script>
+<script src="motor/jogo.js"></script>
+<script src="motor/noticias.js"></script>
+<script src="motor/resgate.js"></script>
+<script src="motor/proposito.js"></script>
+<script src="motor/missao.js"></script>
+<script src="motor/simulacao.js"></script>
+<script src="motor/acaso.js"></script>
+<script src="motor/pets.js"></script>
+<script src="motor/cuidado.js"></script>
+<script src="motor/bichos.js"></script>
+<script src="motor/bichos-natureza.js"></script>
+<script src="motor/assembleia.js"></script>
+<script src="motor/costumes.js"></script>
+<script src="motor/habitos.js"></script>
+<script src="motor/lacos.js"></script>
+<script src="motor/experiencias.js"></script>
+<script src="motor/encontro.js"></script>
+<script src="motor/acolhida.js"></script>
+<script src="motor/desfecho.js"></script>
+<script src="tela/boneco.js"></script>
+<script src="tela/moda.js"></script>
+<script src="tela/poses.js"></script>
+<script src="tela/moveis.js"></script>
+<script src="tela/ceu.js"></script><script src="tela/arredor.js"></script>
+<script src="tela/pecas.js"></script>
+<script src="tela/riscos.js"></script>
+<script src="tela/arvores.js"></script>
+<script src="tela/giro.js"></script>
+<script src="tela/efeitos.js"></script>
+<script src="tela/atuacao.js"></script>
+<script src="tela/coisas.js"></script>
+<script src="tela/encena.js"></script>
+<script src="tela/provas.js"></script>
+<script src="tela/agua.js"></script>
+<script src="tela/resgate.js"></script>
+<script src="tela/bichos-desenhos.js"></script>
+<script src="tela/pets.js"></script>
+<script src="tela/emotes.js"></script><script src="tela/desenho.js"></script>
+<script src="tela/icones.js"></script>
+<script src="tela/interface.js"></script>
+<script src="tela/camera.js"></script>
+<script src="tela/natela.js"></script><script src="tela/dialogo.js"></script>
+<script src="tela/filme.js"></script>
+<script src="tela/timbres.js"></script>
+<script src="tela/sons-lugar.js"></script>
+<script src="tela/mistura.js"></script>
+<script src="tela/som.js"></script>
+<script src="tela/ficha.js"></script>
+<script src="tela/cameras.js"></script>
+<script src="tela/balao.js"></script>
+<script src="tela/cartela.js"></script>
+<script src="tela/pular.js"></script>
+<script src="tela/universos.js"></script>
+<script src="tela/rascunhos.js"></script>
+<script src="tela/elenco.js"></script>
+<script src="tela/reality.js"></script>
+<script src="tela/planos.js"></script>
+<script src="tela/planos-coisas.js"></script>
+<script src="tela/vinheta.js"></script>
+<script src="tela/vinheta-estilos.js"></script>
+<script src="tela/lance-cenas.js"></script>
+<script src="tela/lance.js"></script>
+<script src="tela/cartazes.js"></script>
+<script src="tela/montagem.js"></script>
+<script src="tela/bandeja.js"></script>
+<script src="tela/obra.js"></script>
+<script src="tela/mobilia.js"></script>
+<script src="tela/fundidas.js"></script>
+<script src="tela/construtor.js"></script>
+<script src="tela/ajustes.js"></script>
+<script src="tela/abertura.js"></script>
+<script src="tela/prologo.js"></script>
+<script src="tela/app.js"></script>
+</body>
+</html>

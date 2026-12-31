@@ -1,0 +1,20 @@
+const test = require('node:test'), assert = require('node:assert'), { carregar, filme } = require('./carregar.js');
+const J = carregar(), pecas = [], pisos = []; for (const a in J.BIBLIOTECA) for (const t of J.BIBLIOTECA[a].itens) (J.OBJ[t].piso ? pisos : pecas).push(t);
+function interior(r, cheio, parede) {
+  const D = { linhas: [], pecas: {}, chao: {}, piso: 'terra', parede: 'pedra' };
+  for (let j = 0; j < 7; j++) { let l = ''; for (let i = 0; i < 7; i++) { const w = r() < parede; l += w ? '#' : '.'; if (w || D.pecas[i + ',' + j]) continue; if (r() < cheio) { const t = pecas[r() * pecas.length | 0], x = { t, v: { m: r() * 10 | 0, c: r() * 14 | 0, e: r() * 3 | 0 }, d: ['f', 'l', 'c', 'e'][r() * 4 | 0] }; if (t === 'cama') { if (j > 5) continue; D.pecas[i + ',' + (j + 1)] = { t: 'pe' }; } D.pecas[i + ',' + j] = x; } else if (r() < .1) D.chao[i + ',' + j] = { t: pisos[r() * pisos.length | 0] }; } D.linhas.push(l); }
+  for (const k in D.pecas) { const x = k.split(',').map(Number); if (D.linhas[x[1]][x[0]] === '#') delete D.pecas[k]; } return D;
+}
+function viver(semente, cheio, parede, op) {
+  const m0 = { s: semente * 7919 }, r = () => J.rnd(m0), todos = Object.keys(J.BLOCOS), cols = 2, lins = 2, planta = { cols, lins, blocos: [], lados: {}, dentro: {} };
+  for (let i = 0; i < 4; i++) { planta.blocos.push(todos[r() * todos.length | 0]); planta.dentro[(i % 2) + ',' + (i >> 1)] = interior(r, cheio, parede); }
+  for (const k of ['d0,0', 'd0,1', 'b0,0', 'b1,0']) planta.lados[k] = r() < .8 ? (r() < .5 ? 'porta' : 'aberto') : ''; if (r() < .5) planta.lados['d1,0'] = 'saida';
+  const M = J.montarMapa(planta); if (!M.salas.some(s => s.cels.length)) return null; const m = filme(J, op && op.c || 'republica', semente, Object.assign({ planta, pessoas: 5, idades: [35, 28, 9, 1, 72] }, op)); const baixo = {};
+  for (let t = 0; t < 1440 * 2 && !m.fim; t++) { J.tique(m); for (const p of m.gente) if (J.presente(p)) { assert.ok(m.mapa.livre[p.c] || m.mapa.objEm[p.c] || m.mapa.tipo[p.c] > 1, 'fora do chão'); for (const n in p.nec) { assert.ok(p.nec[n].nivel >= 0 && p.nec[n].nivel <= 100, n); if (p.nec[n].nivel < 4) baixo[n + p.id] = (baixo[n + p.id] || 0) + 1; } } }
+  const aguaExiste = m.din.agua || m.mapa.objs.some(o => o.cl.some(c => /^(pia|chuveiro|nascente|bebida|saida)$/.test(c)));
+  for (const p of m.gente) { if (!p.vivo && p.idade > 60 && p.saude > 80 && /^(à idade|a um mal súbito)$/.test((p.morte || {}).de)) continue;  assert.ok(p.vivo, p.nome + ' (' + p.idade + ') morreu, devido ' + (p.morte || {}).de); for (const n of ['energia', 'banheiro', 'fome'].concat(aguaExiste ? 'sede' : [])) assert.ok((baixo[n + p.id] || 0) < 60 * 9, p.nome + ' (' + p.idade + ') passou ' + ((baixo[n + p.id] || 0) / 60).toFixed(1) + ' h no limite de ' + n); } return m;
+}
+for (const caso of [['pela metade', .3, .06], ['entupidos', .62, .05], ['cheios de parede', .15, .3], ['quase vazios', .04, .02]]) test('interiores ' + caso[0], () => { let n = 0; for (let s = 1; s <= 5; s++) if (viver(s + caso[1] * 100, caso[1], caso[2])) n++; assert.ok(n >= 2, 'só ' + n + ' com chão'); });
+test('um cômodo só, vazio, com uma pessoa só', () => { const m = filme(J, 'ilha', 4, { planta: { cols: 1, lins: 1, blocos: ['vazio'], lados: {} }, pessoas: 1, idades: [33] }); for (let t = 0; t < 1440 * 3 && !m.fim; t++) J.tique(m); assert.ok(m.t > 1440); });
+test('uma pessoa sozinha na ilha, como no Náufrago', () => { const m = filme(J, 'ilha', 9, { pessoas: 1, idades: [38], din: { tempo: 'sol' } }), fez = {}; let sede = 0; for (let t = 0; t < 1440 * 5 && !m.fim; t++) { J.tique(m); const a = m.gente[0].acao; if (a) fez[a.id] = 1; if (m.gente[0].nec.sede.nivel < 6) sede++; } assert.ok(m.gente[0].vivo); assert.ok(sede < 240, 'com sede por ' + sede + ' min'); for (const a of ['falarSozinho', 'sinalizar']) assert.ok(fez[a], a); });
+test('só banheiro também serve de casa', () => { const m = filme(J, 'republica', 2, { planta: { cols: 1, lins: 1, blocos: ['banheiro'], lados: { 'd0,0': 'saida' } }, pessoas: 3, idades: [30, 31, 6] }); for (let t = 0; t < 1440 * 2; t++) J.tique(m); });

@@ -1,0 +1,79 @@
+name: APK
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+    inputs:
+      emulador: { description: 'Abrir o APK num emulador e tirar fotos', type: boolean, default: true }
+      completa: { description: 'Rodar também os testes longos', type: boolean, default: false }
+permissions: { contents: read }
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test testes/mapa.test.js testes/universos.test.js testes/perfis.test.js testes/utilidade.test.js testes/cuidado.test.js testes/resgate.test.js testes/reality.test.js testes/profundidade.test.js testes/coerencia.test.js
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.10.2 }
+      - name: Pegar a chave de assinatura
+        env: { CHAVE: '${{ secrets.ASSINATURA_CHAVE }}' }
+        run: |
+          [ -n "$CHAVE" ] || { echo "::warning::Segredo ASSINATURA_CHAVE ausente: APK assinado com chave de teste."; exit 0; }
+          echo "$CHAVE" | base64 -d > "$RUNNER_TEMP/chave.p12"
+          echo "ASSINADO=1" >> "$GITHUB_ENV"
+      - name: Compilar e assinar
+        env: { ASSINATURA_SENHA: '${{ secrets.ASSINATURA_SENHA }}' }
+        run: |
+          [ -z "$ASSINADO" ] || export ASSINATURA_ARQUIVO="$RUNNER_TEMP/chave.p12"
+          pronto=android/app/build/outputs/apk/release/app-release.apk
+          GITHUB_RUN_NUMBER=$((GITHUB_RUN_NUMBER - 1)) gradle -p android assembleRelease --no-daemon && mv $pronto anterior.apk
+          gradle -p android assembleRelease --no-daemon && mv $pronto minimal-life-sim.apk
+          rm -f "$RUNNER_TEMP/chave.p12"; ls -l ./*.apk
+      - name: Conferir a assinatura
+        if: env.ASSINADO
+        run: |
+          for a in anterior.apk minimal-life-sim.apk; do
+            "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" verify --print-certs $a | tee certificado.txt
+            grep -qi "SHA-256 digest: $(cat android/assinatura.sha256)" certificado.txt || { echo "$a não saiu com a assinatura fixa"; exit 1; }
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: minimal-life-sim-apk, path: minimal-life-sim.apk, if-no-files-found: error }
+      - uses: actions/upload-artifact@v4
+        if: inputs.emulador
+        with: { name: anterior-apk, path: anterior.apk, if-no-files-found: error, retention-days: 1 }
+
+  longos:
+    if: github.event_name == 'workflow_dispatch' && inputs.completa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node --test "testes/*.test.js"
+
+  emulador:
+    if: github.event_name == 'workflow_dispatch' && inputs.emulador
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: minimal-life-sim-apk }
+      - uses: actions/download-artifact@v4
+        with: { name: anterior-apk }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          profile: pixel_6
+          disable-animations: true
+          script: bash testes/emulador.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: fotos-emulador, path: fotos/ }

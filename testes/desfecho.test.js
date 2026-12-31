@@ -1,0 +1,18 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert'), { carregar, filme } = require('./carregar.js'), J = carregar(), T = J.COISAS;
+const MUNDOS = [['casa', 1], ['vila', 5], ['mansao', 3]], conta = MUNDOS.map(([id, s]) => {
+  const m = filme(J, id, s), r = { id, n: 0, inutil: 0, por: {}, banhos: 0, estranho: 0, traje: 0, chao: 0, v: 0, gente: m.gente.length }; const antes = {};
+  for (let i = 0; i < 2880; i++) { J.tique(m); for (const p of m.gente) { if (!p.vivo || p.fora || p.idade < 6) continue; const a = p.acao, id2 = a && a.id; if (id2 === 'banho' && antes[p.id] !== 'banho') { r.banhos++; if (m.coisas.some(k => k.com === p.id && !T[k.t].veste && !(T[k.t].ajuda || {}).enxuga && !(T[k.t].ajuda || {}).muda)) r.estranho++; } antes[p.id] = id2; if (J.dormindo(p)) continue; r.n++;
+    if (p.traje === 'toalha' && !(a && a.passos)) r.traje++; const l = m.coisas.filter(k => k.com === p.id && !T[k.t].veste); if (!l.length) continue; for (const k of l) r.por[k.t] = (r.por[k.t] || 0) + 1; if (!(a && a.passos) && !l.some(k => J.aindaServe(m, p, k, a || { id: 'conversar' }, a ? J.exigencias(m, p, a) : {}) >= .2)) r.inutil++; }
+    if (i % 120 === 0) { r.v++; r.chao += m.coisas.filter(k => !k.com).length; } } return r; });
+const pc = (a, b) => (a / b * 100).toFixed(1) + '%';
+test('quem anda por aí com algo na mão tem um motivo', () => { for (const r of conta) { assert.ok(r.inutil < r.n * .06, r.id + ': com algo que não serve em ' + pc(r.inutil, r.n) + ' do tempo'); for (const t in r.por) assert.ok(r.por[t] < r.n * .16, r.id + ': ' + t + ' na mão em ' + pc(r.por[t], r.n) + ' do tempo'); } });
+test('para o banho se leva o que é de banho, e de toalha não se passa o dia', () => { let b = 0, e = 0; for (const r of conta) { b += r.banhos; e += r.estranho; assert.ok(r.traje < r.n * .05, r.id + ': de toalha fazendo outra coisa em ' + pc(r.traje, r.n)); } assert.ok(b > 30); assert.ok(e < b * .06, e + ' de ' + b + ' banhos com coisa que não é de banho'); });
+test('a bagunça existe, mas tem fim', () => { for (const r of conta) { const x = r.chao / r.v / r.gente; assert.ok(x < 1.6, r.id + ': ' + x.toFixed(1) + ' coisas largadas por pessoa'); } assert.ok(conta.some(r => r.chao > 0), 'ninguém larga nada'); });
+test('ao mudar de atividade, cada um resolve do seu jeito: guarda, apoia ou larga', () => {
+  const faz = (org, urg) => { let g = 0, l = 0; for (let s = 1; s < 25; s++) { const m = filme(J, 'casa', s), p = m.gente.find(x => x.idade > 17); p.tr.org = org; const t = Object.keys(J.FONTES).filter(x => T[x] && !T[x].veste && !T[x].come && J.FONTES[x].some(c => m.mapa.classes[c] && J.SERVE[c].guarda === 1))[s % 6], k = J.novaCoisa(m, p, t); k.n = 0; const o = J.desocupar(m, p, { id: 'exercitar', local: { c: p.c, o: 0 }, nota: 20, partes: [{ txt: 'x', v: 5, u: urg }] }); if (o.passos && o.passos.some(x => x.op === 'devolver')) g++; else if (!k.com) l++; } return [g, l]; };
+  const cuidadoso = faz(.95, 0), relaxado = faz(.05, 0), correndo = faz(.5, 1.6); assert.ok(cuidadoso[0] > relaxado[0] + 5, 'organizado guardou ' + cuidadoso[0] + ', desleixado ' + relaxado[0]); assert.ok(relaxado[1] > 5, 'o desleixado também guarda tudo'); assert.ok(correndo[0] < cuidadoso[0] / 2, 'na pressa ainda para e guarda: ' + correndo[0]);
+});
+test('o que foi buscado para a atividade vai junto, e um chamado repentino abre as mãos', () => {
+  const m = filme(J, 'casa', 2), p = m.gente.find(x => x.idade > 17), k = J.novaCoisa(m, p, 'vara'); k.para = 'pescar'; J.desocupar(m, p, { id: 'pescar', local: { c: p.c, o: 0 }, partes: [] }); assert.strictEqual(k.com, p.id); J.iniciar(m, p, { id: 'exercitar', local: { c: p.c, o: 0, d: 0 }, partes: [] }); assert.strictEqual(k.com, 0, 'continuou segurando');
+});

@@ -1,0 +1,24 @@
+'use strict';
+const test = require('node:test'), assert = require('node:assert'), { carregar, filme } = require('./carregar.js'), J = carregar();
+const cena = (muda = {}) => { const m = filme(J, 'casa', 11, { pessoas: 4, idades: [34, 31, 40, 28] }); for (let i = 0; i < 5; i++) J.tique(m); const [q, p, x] = m.gente; for (const z of m.gente) { for (const k in z.nec) z.nec[k].nivel = 70; for (const e in z.emo) z.emo[e] = 0; z.estresse = 20; z.par = 0; z.acao = null; z.porque = null; z.traje = ''; z.corpo.dor = z.corpo.febre = 0; z.tr = Object.assign({}, z.tr, { ext: .5, gen: .5 }); z.valor = 'paz'; z.temas = []; z.evita = z.ansia = .4; } for (const [a, b] of [[q, p], [p, q]]) { const r = J.rel(a, b.id); r.af = 10; r.conf = 8; r.mag = 0; r.fam = 300; r.ig = 0; } if (muda.f) muda.f(m, q, p, x); return { m, q, p, x, v: J.disposicao(m, q, p, 'conversar') }; };
+const nota = f => cena({ f }).v.v, laco = (q, p, af, conf) => { const r = J.rel(q, p.id); r.af = af; r.conf = conf; r.fam = af > 40 ? 6000 : 100; }, noBanheiro = (m, q) => { const s = m.mapa.salas.find(z => J.sentidoDe(m, z).f === 'lavar'), c = s.cels.find(z => m.mapa.livre[z]); q.c = c; for (const z of m.gente) if (z !== q && m.mapa.salaDe[z.c] === s.id) z.c = m.mapa.salas.find(k => k !== s).cels[0]; };
+test('quem é tímido desvia do estranho que chega no banheiro, e aceita o amigo íntimo; quem é expansivo aceita mais', () => {
+  const pede = (ext, af, conf) => nota((m, q, p) => { q.tr.ext = ext; laco(q, p, af, conf); noBanheiro(m, q); }); const estranho = pede(.15, 2, 0), intimo = pede(.15, 85, 80), aberto = pede(.9, 2, 0); assert.ok(intimo > estranho + 12, 'íntimo ' + intimo + ' × estranho ' + estranho); assert.ok(aberto > estranho + 4, 'expansivo ' + aberto + ' × tímido ' + estranho);
+  const fora = nota((m, q, p) => { q.tr.ext = .15; laco(q, p, 2, 0); }); assert.ok(fora > estranho + 6, 'o mesmo tímido, fora do banheiro: ' + fora);
+});
+test('cada camada empurra para o lado certo', () => {
+  const base = nota(() => {}); for (const [nome, f, sinal] of [['sono', (m, q) => { q.nec.energia.nivel = 5; }, -1], ['aperto', (m, q) => { q.nec.banheiro.nivel = 4; }, -1], ['raiva', (m, q) => { q.emo.raiva = 70; }, -1], ['carência de gente', (m, q) => { q.nec.social.nivel = 8; }, 1], ['mágoa', (m, q, p) => { J.rel(q, p.id).mag = 60; }, -1], ['laço', (m, q, p) => laco(q, p, 80, 70), 1], ['cansado de gente', (m, q) => { q.nec.sossego.nivel = 2; }, -1]]) { const v = nota(f); assert.ok((v - base) * sinal > 3, nome + ': ' + base.toFixed(1) + ' → ' + v.toFixed(1)); }
+});
+test('um interesse em comum abre caminho até para quem não é amigo', () => {
+  const sem = nota((m, q, p) => laco(q, p, 0, 0)), tem = nota((m, q, p) => { laco(q, p, 0, 0); J.rel(q, p.id).comum = { musica: 3 }; }); assert.ok(tem > sem + 4, sem.toFixed(1) + ' → ' + tem.toFixed(1));
+  const m = filme(J, 'casa', 7, { pessoas: 6 }); let vistos = 0; for (let i = 0; i < 900 && vistos < 6; i++) { J.tique(m); for (const q of m.gente) { const z = J.oQueFaz(m, q), p = m.gente.find(x => x !== q && x.idade > 17); if (!z || !z.tema || !p || q.idade < 18) continue; const era = p.temas, g = p.gostos; p.gostos = {}; p.temas = []; const a = J.interesse(m, p, q).v; p.temas = [z.tema]; const b = J.interesse(m, p, q).v; p.temas = era; p.gostos = g; assert.ok(b > a + .2, z.t + ': ' + a + ' → ' + b); vistos++; } } assert.ok(vistos > 2, 'cenas vistas ' + vistos);
+});
+test('valores vizinhos se entendem e valores opostos se estranham', () => {
+  assert.ok(J.valoresJuntos({ valor: 'amizade' }, { valor: 'lealdade' }) > .8); assert.ok(J.valoresJuntos({ valor: 'paz' }, { valor: 'conforto' }) < 0); assert.strictEqual(J.valoresJuntos({}, { valor: 'paz' }), 0);
+});
+test('todo motivo de recusa tem o que dizer, e as trocas de cada um não quebram frase', () => {
+  const F = J.falas(), falta = Object.keys(J.DISPOSICAO_TXT || {}).filter(k => !Object.keys(F).some(n => n.indexOf('.' + k) >= 0)); assert.deepEqual([].concat(falta).join(), ''); const { m, q } = cena(), fiscal = require('./concordancia.js'); let n = 0; for (const p of m.gente) for (const t of ['Tá bom, eu vou com você.', 'Não sei, acho que sim.', 'Eu gosto muito disso.', 'Então a gente se fala depois.']) { const r = J.outroJeito ? J.outroJeito(m, p, t) : t; assert.ok(r && typeof r === 'string', t); assert.deepEqual([].concat(fiscal(r, p, q)).join(), '', r); n++; } assert.ok(n > 10);
+});
+test('universo guardado antes disso abre e segue vivendo', () => {
+  const m = filme(J, 'casa', 21, { pessoas: 5 }); for (let i = 0; i < 300; i++) J.tique(m); const v = JSON.parse(JSON.stringify(m.gente.map(p => p.nome))); for (const p of m.gente) { delete p.evita; delete p.ansia; for (const k in p.rel) { delete p.rel[k].ig; delete p.rel[k].devo; } } for (let i = 0; i < 600; i++) J.tique(m); assert.strictEqual(m.gente.length >= v.length, true);
+});

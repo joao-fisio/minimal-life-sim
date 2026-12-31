@@ -1,0 +1,26 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'app.minimallifesim'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'app.minimallifesim'
+        minSdk 21
+        targetSdk 34
+        versionCode(1000 + (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger())
+        versionName '2.4.0'
+    }
+    def chave = System.getenv('ASSINATURA_ARQUIVO')
+    signingConfigs {
+        if (chave) fixa {
+            storeFile file(chave)
+            storeType 'PKCS12'
+            storePassword System.getenv('ASSINATURA_SENHA')
+            keyAlias 'minimal-life-sim'
+            keyPassword System.getenv('ASSINATURA_SENHA')
+        }
+    }
+    buildTypes { release { signingConfig chave ? signingConfigs.fixa : signingConfigs.debug } }
+    lint { checkReleaseBuilds false }
+    sourceSets { main { assets.srcDirs = ['../../jogo'] } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
